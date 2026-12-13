@@ -188,7 +188,8 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
       cbRef.current.onFail && cbRef.current.onFail();
       return undefined;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    var pixelRatio = Math.min(window.devicePixelRatio || 1, 2);  // lowered automatically if frames are slow
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -225,7 +226,7 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     var root = new THREE.Group();
     scene.add(root);
     var puffTex = puffTexture();
-    var smoke = makeParticles(70, puffTex);
+    var smoke = makeParticles(50, puffTex);
     var steam = makeParticles(24, puffTex);
     scene.add(smoke.group, steam.group);
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -234,7 +235,9 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     var cur = null;   // eased copy of the look
     var tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
+    var loadToken = 0;
     function setModel(gltf) {
+      var token = ++loadToken;
       var model = cloneSkinned(gltf.scene);
       var f = { model: model, meshes: [], skinMats: [], hairMats: [], props: {}, tips: {}, glow: [], mouth: null, head: null };
       model.traverse(function (o) {
@@ -299,15 +302,35 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
         f.actions[clip.name] = act;
       });
 
-      if (fig) {
-        root.remove(fig.model);
-        disposeTree(fig.model);
-      }
-      fig = f;
-      root.add(model);
-      if (!cur) cur = JSON.parse(JSON.stringify(wantRef.current));
-      apply(1, 0);
-      kick();
+      // Compile the shaders and upload the textures before the figure is shown (props and smoke included),
+      // so the first frames and style switches do not freeze; the old figure stays on screen meanwhile.
+      var hidden = [];
+      model.traverse(function (o) {
+        if (!o.visible) { o.visible = true; hidden.push(o); }
+        if (o.material) [].concat(o.material).forEach(function (m) {
+          ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"].forEach(function (k) { if (m[k]) renderer.initTexture(m[k]); });
+        });
+      });
+      var sprite = smoke.group.children[0], spriteWasVisible = sprite.visible;
+      sprite.visible = true;
+      model.add(smoke.group);
+      return renderer.compileAsync(model, camera, scene).catch(function () { /* compile lazily on first render instead */ }).then(function () {
+        hidden.forEach(function (o) { o.visible = false; });
+        scene.add(smoke.group);
+        sprite.visible = spriteWasVisible;
+        if (!alive || token !== loadToken) { disposeTree(model); return false; }
+        if (fig) {
+          root.remove(fig.model);
+          disposeTree(fig.model);
+        }
+        fig = f;
+        root.add(model);
+        if (!cur) cur = JSON.parse(JSON.stringify(wantRef.current));
+        apply(1, 0);
+        perf.skip = 90;  // let the new figure settle before judging the frame rate
+        kick();
+        return true;
+      });
     }
 
     /* ease the look towards the calculator inputs and pose the arms */
@@ -386,6 +409,20 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
       return a || b || !!smoking || cur.steam > 0.5;
     }
 
+    /* if the device cannot keep up (average frame over 24 ms), render fewer pixels: 2 -> 1.5 -> 1 */
+    var perf = { n: 0, sum: 0, skip: 90 };
+    function watchSpeed(dt) {
+      if (perf.skip > 0) { perf.skip--; return; }
+      perf.sum += dt; perf.n++;
+      if (perf.n < 90) return;
+      if (perf.sum / perf.n > 0.024 && pixelRatio > 1) {
+        pixelRatio = Math.max(1, pixelRatio - 0.5);
+        renderer.setPixelRatio(pixelRatio);
+        perf.skip = 60;
+      }
+      perf.n = perf.sum = 0;
+    }
+
     var clock = new THREE.Clock();
     var raf = 0, visible = true, idleUntil = 0;
     function kick() { idleUntil = performance.now() + 1500; if (!raf && visible) raf = requestAnimationFrame(frame); }
@@ -393,6 +430,7 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
       raf = 0;
       if (!alive) return;
       var dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
+      if (fig && !reduced && !document.hidden) watchSpeed(dt);
       var moving = cur ? apply(1 - Math.exp(-dt * 5), t) : false;
       var busy = false;
       if (fig && !reduced) {
@@ -447,9 +485,10 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
   useEffect(function () {
     var cancelled = false;
     loadModel(sex, style).then(function (gltf) {
-      if (cancelled || !stateRef.current) return;
-      stateRef.current.setModel(gltf);
-      cbRef.current.onReady && cbRef.current.onReady();
+      if (cancelled || !stateRef.current) return undefined;
+      return stateRef.current.setModel(gltf).then(function (shown) {
+        if (shown && !cancelled) cbRef.current.onReady && cbRef.current.onReady();
+      });
     }).catch(function () {
       if (!cancelled) cbRef.current.onFail && cbRef.current.onFail();
     });
