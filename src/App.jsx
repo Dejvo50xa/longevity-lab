@@ -865,7 +865,8 @@ export default function App() {
             {/* RESULTS */}
             <div style={{ position: "sticky", top: 20 }}>
               {/* character */}
-              <div style={{ ...gc("20px 20px 12px"), textAlign: "center", marginBottom: 14 }}>
+              {/* no backdrop blur here: the browser would redo the blur under the animated 3D figure every frame */}
+              <div style={{ ...gc("20px 20px 12px"), backdropFilter: "none", WebkitBackdropFilter: "none", background: "rgba(255,255,255,0.9)", textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 8 }}>{U.calc.avatar}</div>
                 <AvatarStage inputs={inputs} gained={gained} cs={cs} />
                 <div style={{ fontSize: 11, color: T.dim, marginTop: 8, fontStyle: "italic" }}>{U.calc.avatarNote}</div>
