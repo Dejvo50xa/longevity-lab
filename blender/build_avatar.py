@@ -37,7 +37,7 @@ OUT = os.path.join(HERE, '..', 'public', 'models')
 PREVIEWS = os.path.join(HERE, 'previews')
 
 # Base person: an average 25-year-old. Variants change one thing each; the web blends them.
-BASE = {'age': .5, 'muscle': .5, 'weight': .5, 'height': .5, 'proportions': .5, 'cupsize': .5, 'firmness': .5}
+BASE = {'age': .54, 'muscle': .54, 'weight': .5, 'height': .5, 'proportions': .5, 'cupsize': .5, 'firmness': .5}
 VARIANTS = {
     'muscle': {'phenotype': {'muscle': 1.}},
     'soft': {'phenotype': {'muscle': .05}},
@@ -46,11 +46,12 @@ VARIANTS = {
     'old': {'phenotype': {'age': .92}},  # MakeHuman age 0.5 = 25 years, 1.0 = 90 years -> 0.92 is about 80
     'smile': {'targets': {'mouth-corner-puller': 1., 'mouth-elevation': .25, 'eye-left-slit': .25, 'eye-right-slit': .25}},
     'sad': {'targets': {'mouth-depression': .9, 'eyebrows-left-inner-up': .8, 'eyebrows-right-inner-up': .8}},
+    'blink': {'targets': {'eye-left-closure': 1., 'eye-right-closure': 1.}},
     'tired': {'targets': {'eye-left-closure': .55, 'eye-right-closure': .55, 'eyebrows-left-down': .4, 'eyebrows-right-down': .4}},
 }
 LOOK = {
-    'male': {'gender': 1., 'skin': 'young_caucasian_male', 'hair': 'short02', 'eyebrows': 'eyebrow001', 'eyes': 'bluegreen'},
-    'female': {'gender': 0., 'skin': 'young_caucasian_female', 'hair': 'ponytail01', 'eyebrows': 'eyebrow010', 'eyes': 'brownlight',
+    'male': {'gender': 1., 'skin': 'young_caucasian_male', 'hair': 'short04', 'eyebrows': 'eyebrow001', 'eyes': 'brownlight'},
+    'female': {'gender': 0., 'skin': 'young_caucasian_female', 'hair': 'bob02', 'eyebrows': 'eyebrow010', 'eyes': 'brownlight',
                'arm_out': .26},  # wider hips: keep the hands off the thighs
 }
 # Clothing styles. Sportswear keeps muscle and weight changes visible; the suits hide more of the body.
@@ -441,8 +442,8 @@ def simplify_material(mat, key, look, style_recolor=None):
         normal.image.colorspace_settings.name = 'Non-Color'
         nt.links.new(normal.outputs['Color'], nm.inputs['Color'])
         nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
-        if normal.image.size[0] > 1024:
-            normal.image.scale(1024, 1024)
+        if normal.image.size[0] > 2048:
+            normal.image.scale(2048, 2048)
     bsdf.inputs['Roughness'].default_value = {'body': .55, 'eyes': .15, 'clothes': .8, 'hat': .85}.get(key, .6)
     if 'Specular IOR Level' in bsdf.inputs:
         bsdf.inputs['Specular IOR Level'].default_value = .35 if key == 'body' else .5
@@ -764,9 +765,9 @@ def export(coll, sex, style):
         export_morph=True, export_morph_normal=True, export_morph_tangent=False,
         export_skins=True, export_def_bones=False, export_animations=True, export_animation_mode='NLA_TRACKS',
         export_force_sampling=False, export_optimize_animation_size=False,
-        export_materials='EXPORT', export_image_format='WEBP', export_image_quality=82,
+        export_materials='EXPORT', export_image_format='WEBP', export_image_quality=90,
         export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
-        export_draco_position_quantization=14, export_draco_normal_quantization=10, export_draco_texcoord_quantization=12,
+        export_draco_position_quantization=14, export_draco_normal_quantization=12, export_draco_texcoord_quantization=12,
         export_extras=False, export_yup=True)
     print(f'EXPORTED {path} {os.path.getsize(path) / 1e6:.2f} MB')
 

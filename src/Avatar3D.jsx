@@ -55,6 +55,7 @@ function looks(inputs, gained, style) {
   if (p.smoke >= 1) props[SMOKES[style]] = 1;
   if (p.heavy) props[drink] = 1;
   return {
+    female: inputs.sex === "female",
     morph: {
       // MakeHuman's "muscle 1.0" is subtle at this size, so the key is pushed a bit past it (checked visually)
       muscle: clamp((p.muscle - 0.4) / 0.6, 0, 1) * 1.6,
@@ -159,7 +160,9 @@ function propMaterial(m, glow) {
   }
 }
 
-export default function Avatar3D({ inputs, gained, style, height, label, onReady, onFail }) {
+export default function Avatar3D({ inputs, gained, style, portrait, height, label, onReady, onFail }) {
+  const closeUp = useRef(portrait);
+  useEffect(() => { closeUp.current = portrait; }, [portrait]);
   var mountRef = useRef(null);
   var stateRef = useRef(null);  // three.js objects of the running scene
   var sex = inputs.sex === "female" ? "female" : "male";
@@ -193,7 +196,7 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 0.92;
     renderer.domElement.style.display = "block";
     mount.appendChild(renderer.domElement);
 
@@ -201,10 +204,10 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     var pmrem = new THREE.PMREMGenerator(renderer);
     var envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.75;
-    var key = new THREE.DirectionalLight(0xfff2e6, 1.6);
+    scene.environmentIntensity = 0.42;
+    var key = new THREE.DirectionalLight(0xfff0de, 1.65);
     key.position.set(-1.6, 2.6, 2.4);
-    var rim = new THREE.DirectionalLight(0xcfe6ff, 1.1);
+    var rim = new THREE.DirectionalLight(0xc8f7ea, 1.8);
     rim.position.set(1.8, 2.0, -2.2);
     scene.add(key, rim, groundShadow());
 
@@ -236,10 +239,17 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     var tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
     var loadToken = 0;
-    function setModel(gltf) {
+    const skinMaps = {};
+    function setModel(gltf, sexKey) {
+      if (!skinMaps[sexKey]) {
+        const texture = new THREE.TextureLoader().load("/models/mature-" + sexKey + ".webp", kick);
+        texture.flipY = false;
+        texture.colorSpace = THREE.SRGBColorSpace;
+        skinMaps[sexKey] = texture;
+      }
       var token = ++loadToken;
       var model = cloneSkinned(gltf.scene);
-      var f = { model: model, meshes: [], skinMats: [], hairMats: [], props: {}, tips: {}, glow: [], mouth: null, head: null };
+      var f = { sexKey, model: model, meshes: [], skinMats: [], hairMats: [], props: {}, tips: {}, glow: [], mouth: null, head: null };
       model.traverse(function (o) {
         if (o.name === "mouth") f.mouth = o;
         if (o.name === "anchor_head") f.head = o;
@@ -279,8 +289,22 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
           };
           f.hairMats.push(m);
         }
-        if (part === "eyes") { m.color.setRGB(0.74, 0.72, 0.7); m.envMapIntensity = 0.35; m.roughness = 0.35; }  // MakeHuman irises read too bright under the studio light
-        if (part === "body") f.skinMats.push(m);
+        if (part === "eyes") { m.color.setRGB(0.74, 0.72, 0.7); m.envMapIntensity = 0.35; m.roughness = 0.22; }  // MakeHuman irises read too bright under the studio light
+        if (part === "body") {
+          m.roughness = 0.56;
+          const mature = skinMaps[sexKey];
+          m.userData.ageMix = { value: 0 };
+          m.onBeforeCompile = shader => {
+            shader.uniforms.matureSkin = { value: mature };
+            shader.uniforms.ageMix = m.userData.ageMix;
+            shader.fragmentShader = "uniform sampler2D matureSkin; uniform float ageMix;\n" +
+              shader.fragmentShader.replace("#include <map_fragment>",
+                "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * texture2D(matureSkin, vMapUv).rgb, ageMix);");
+          };
+          m.envMapIntensity = 0.65;
+          f.skinMats.push(m);
+        }
+        if (part === "hair") m.roughness = 0.56;
         if (o.morphTargetDictionary) f.meshes.push(o);
       });
       // keep only each animation's own arm (the exporter writes every bone into both clips)
@@ -346,9 +370,13 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
       if (!fig) return moving;
       fig.meshes.forEach(function (o) {
         var d = o.morphTargetDictionary;
+        if (d.blink !== undefined && !reduced) {
+          const closure = Math.max(0, 1 - Math.abs(t % 4.7 - 3.2) / 0.12);
+          o.morphTargetInfluences[d.blink] = closure * (1 - 0.55 * cur.morph.tired);
+        }
         for (var n in cur.morph) if (d[n] !== undefined) o.morphTargetInfluences[d[n]] = cur.morph[n];
       });
-      fig.skinMats.forEach(function (m) { m.color.setRGB(cur.skin[0], cur.skin[1], cur.skin[2]); });
+      fig.skinMats.forEach(function (m) { m.userData.ageMix.value = skinMaps[fig.sexKey].image ? cur.morph.old : 0; m.color.setRGB(cur.skin[0], cur.skin[1], cur.skin[2]); });
       fig.hairMats.forEach(function (m) { m.userData.gray.value = cur.gray; });
       for (var n2 in fig.props) fig.props[n2].visible = (cur.props[n2] || 0) > 0.5;
 
@@ -438,6 +466,15 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
         root.position.y = Math.sin(t * 1.5) * 0.003;                    // breathing
         busy = particles(dt, t);
       }
+      const blend = 1 - Math.exp(-dt * 8);
+      const focus = closeUp.current && fig;
+      const faceHeight = wantRef.current.female ? 1.54 : 1.55;
+      const targetY = focus ? faceHeight : 0.93;
+      const shift = (targetY - controls.target.y) * blend;
+      controls.target.y += shift;
+      camera.position.y += shift;
+      camera.zoom += ((focus ? 3.8 : 1) - camera.zoom) * blend;
+      camera.updateProjectionMatrix();
       controls.update();
       renderer.render(scene, camera);
       var animate = fig && !reduced;
@@ -475,6 +512,7 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
         if (o.geometry) o.geometry.dispose();  // GPU copies only; a later mount uploads the cached model again
         if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
       });
+      Object.values(skinMaps).forEach(texture => texture.dispose());
       puffTex.dispose(); envRT.dispose(); pmrem.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -486,7 +524,7 @@ export default function Avatar3D({ inputs, gained, style, height, label, onReady
     var cancelled = false;
     loadModel(sex, style).then(function (gltf) {
       if (cancelled || !stateRef.current) return undefined;
-      return stateRef.current.setModel(gltf).then(function (shown) {
+      return stateRef.current.setModel(gltf, sex).then(function (shown) {
         if (shown && !cancelled) cbRef.current.onReady && cbRef.current.onReady();
       });
     }).catch(function () {

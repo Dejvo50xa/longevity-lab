@@ -1,3 +1,4 @@
+import { evidence, furtherReading } from "./evidence.js";
 import { useState, useRef, useEffect, useMemo, useCallback, createContext, useContext, lazy, Suspense } from "react";
 import { UI, CS, BIOUI } from "./content-cs.js";
 
@@ -21,6 +22,7 @@ var STYLE_LABELS = {
 };
 var STYLE_IDS = ["sport", "lawyer", "gangster"];
 function AvatarStage({ inputs, gained, cs }) {
+  const [portrait, setPortrait] = useState(false);
   var ref = useRef(null);
   var [near, setNear] = useState(false);
   var [ok3d] = useState(canUse3D);
@@ -59,15 +61,15 @@ function AvatarStage({ inputs, gained, cs }) {
         </div>
       )}
       {!ready && <Avatar2D inputs={inputs} gained={gained} />}
+      {ready && <button className="zoom" aria-pressed={portrait} onClick={() => setPortrait(!portrait)}>{portrait ? (cs ? "Celá postava" : "Full body") : (cs ? "Detail obličeje" : "Face close-up")}</button>}
       {show3d && (
         <div style={{ position: ready ? "relative" : "absolute", inset: 0, opacity: ready ? 1 : 0, transition: "opacity .6s ease" }}>
           <Suspense fallback={null}>
-            <Avatar3D inputs={inputs} gained={gained} style={style} height={380} label={label}
+            <Avatar3D inputs={inputs} gained={gained} style={style} portrait={portrait} height={440} label={label}
               onReady={function () { setReady(true); }} onFail={function () { setFailed(true); setReady(false); }} />
           </Suspense>
         </div>
       )}
-      {ready && <div style={{ fontSize: 11, color: T.dim, marginTop: 4 }}>{cs ? "Táhni do strany pro otočení" : "Drag sideways to turn"}</div>}
     </div>
   );
 }
@@ -79,12 +81,12 @@ import { DEFAULT_INPUTS, calcLifespan, r1, sanitizeInputs } from "./model.js";
    ═══════════════════════════════════════════════════════════════ */
 
 var T = {
-  bg: "#F5F8FA", bgAlt: "#EDF2F7", glass: "rgba(255,255,255,0.72)",
+  bg: "#FAFBF8", bgAlt: "#EDF3EE", glass: "rgba(255,255,255,0.72)",
   glassBorder: "rgba(140,170,200,0.22)", glassBorderHover: "rgba(100,150,200,0.35)",
-  deep: "#0C2D48", mid: "#1B4965", accent: "#296DA0", accentSoft: "#5FA8D3",
-  ice: "#C5DFF0", faint: "#E8F1F8", aurora: "#1B7D58", auroraLight: "#5CC9A0",
-  warm: "#C2412E", warmLight: "#E89B4C", text: "#1A3A52", sub: "#4A6F87",
-  dim: "#4F7085", white: "#FFFFFF",
+  deep: "#102D29", mid: "#17423A", accent: "#08624D", accentSoft: "#51A98E",
+  ice: "#BBEAD3", faint: "#E0F2E8", aurora: "#096248", auroraLight: "#84E5B6",
+  warm: "#C2412E", warmLight: "#E89B4C", text: "#182D28", sub: "#405F55",
+  dim: "#48665F", white: "#FFFFFF",
   shadow: "0 8px 32px rgba(12,45,72,0.07), 0 1.5px 4px rgba(12,45,72,0.04)",
   shadowLg: "0 20px 60px rgba(12,45,72,0.10), 0 2px 8px rgba(12,45,72,0.05)",
   mono: "'SF Mono','JetBrains Mono','Fira Code',monospace",
@@ -94,7 +96,7 @@ var T = {
 
 /* ════════════════════════ DEEP-DIVE CONTENT ════════════════════════ */
 // Deep-dive articles live in details-en.js / details-cs.js and are loaded when a pillar is opened.
-var PILLAR_COLOR = {"exercise": "#3B8CC4", "nutrition": "#2E8B6A", "social": "#1B4965", "sleep": "#6BA3C7", "sauna": "#5CC9A0", "cold": "#8AC4D0", "supplements": "#89CFF0"};
+var PILLAR_COLOR = {"exercise": "#3B8CC4", "nutrition": "#2E8B6A", "social": "#17423A", "sleep": "#6BA3C7", "sauna": "#84E5B6", "cold": "#8AC4D0", "supplements": "#89CFF0"};
 
 /* ══════════════ PILLAR CARD DATA ══════════════ */
 var PILLARS = [
@@ -133,21 +135,6 @@ function useAnim(value, dec, dur) {
   return d.toFixed(dec);
 }
 
-/* ══════════════ FROST PARTICLES ══════════════ */
-function FrostParticles() {
-  var ref = useRef(null);
-  useEffect(function () {
-    var c = ref.current, ctx = c.getContext("2d"), w, h;
-    function resize() { w = c.width = c.offsetWidth; h = c.height = c.offsetHeight; }
-    resize();
-    var dots = Array.from({ length: 45 }, function () { return { x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2 + 0.5, vy: Math.random() * 0.18 + 0.05, vx: (Math.random() - 0.5) * 0.12, o: Math.random() * 0.2 + 0.05 }; });
-    var raf;
-    function draw() { ctx.clearRect(0, 0, w, h); for (var i = 0; i < dots.length; i++) { var d = dots[i]; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fillStyle = "rgba(180,215,240," + d.o + ")"; ctx.fill(); d.y += d.vy; d.x += d.vx; if (d.y > h) { d.y = -4; d.x = Math.random() * w; } if (d.x < 0) d.x = w; if (d.x > w) d.x = 0; } raf = requestAnimationFrame(draw); }
-    draw(); window.addEventListener("resize", resize);
-    return function () { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
-  }, []);
-  return <canvas ref={ref} style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%" }} />;
-}
 
 /* ══════════════ GAUGE ══════════════ */
 function Gauge({ value, max }) {
@@ -176,7 +163,7 @@ function Bars({ factors }) {
       <div style={{ flex: 1, height: 13, background: T.faint, borderRadius: 7, overflow: "hidden", position: "relative" }}>
         <div style={{ position: "absolute", left: f.years >= 0 ? "50%" : undefined, right: f.years < 0 ? "50%" : undefined, width: (Math.abs(f.years) / mx) * 50 + "%", height: "100%", background: f.years >= 0 ? f.color : T.warm, borderRadius: 7, transition: "width 0.5s cubic-bezier(.4,0,.2,1)" }} />
       </div>
-      <span style={{ width: 48, fontSize: 11, fontWeight: 700, fontFamily: T.mono, color: f.years >= 0 ? T.deep : T.warm, textAlign: "right" }}>{f.years >= 0 ? "+" : ""}{f.years.toFixed(1)}y</span>
+      <span style={{ width: 48, fontSize: 11, fontWeight: 700, fontFamily: T.mono, color: f.years >= 0 ? T.deep : T.warm, textAlign: "right" }}>{f.years >= 0 ? "+" : ""}{f.years.toFixed(1)}{u.cs ? " r." : "y"}</span>
     </div>); })}</div>);
 }
 
@@ -195,29 +182,17 @@ function Sl({ min, max, step, value, onChange, label, dv }) {
 
 /* ══════════════ PILLAR CARD ══════════════ */
 function PillarCard({ p, index, onOpen }) {
-  var u = useUI();
-  var o = (u.cs && CS.pillars[p.id]) || {};
-  var [ref, vis] = useReveal(0.1);
+  const { cs, U } = useUI();
+  const entry = evidence[p.id];
+  const [type, text] = cs ? entry.cs : entry.en;
   return (
-    <div ref={ref} {...pressable(function () { onOpen(p.id); })} style={{ padding: "24px 22px", background: T.glass, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: "1px solid " + T.glassBorder, borderRadius: T.radius, boxShadow: T.shadow, cursor: "pointer", transition: "all 0.4s cubic-bezier(.4,0,.2,1) " + (index * 0.05) + "s, transform 0.2s ease", opacity: vis ? 1 : 0, transform: vis ? "translateY(0)" : "translateY(24px)", position: "relative", overflow: "hidden" }}
-      onMouseEnter={function (e) { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = T.shadowLg; e.currentTarget.style.borderColor = T.glassBorderHover; }}
-      onMouseLeave={function (e) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = T.shadow; e.currentTarget.style.borderColor = T.glassBorder; }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
-        <span style={{ fontSize: 24 }}>{p.icon}</span>
-        <div style={{ fontFamily: T.mono, fontSize: 17, fontWeight: 700, color: T.aurora }}>+{p.minY}&ndash;{p.maxY}<span style={{ fontSize: 10, fontWeight: 500, color: T.sub, marginLeft: 2 }}>{u.U.yrs}</span><span style={{ display: "block", fontFamily: T.sans, fontSize: 10, fontWeight: 500, color: T.sub, textAlign: "right", marginTop: 2 }}>{p.est ? (u.cs ? "odhad webu" : "site estimate") : (u.cs ? "ze studie" : "from the study")}</span></div>
-      </div>
-      <h3 style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: T.deep, marginBottom: 2, letterSpacing: -0.3 }}>{o.title || p.title}</h3>
-      <div style={{ fontSize: 11, color: T.accent, fontFamily: T.mono, marginBottom: 10, letterSpacing: -0.2 }}>{o.dose || p.dose}</div>
-      <p style={{ fontSize: 12.5, lineHeight: 1.7, color: T.sub, marginBottom: 14 }}>{o.desc || p.desc}</p>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 8, background: "rgba(43,168,125,0.06)", border: "1px solid rgba(43,168,125,0.12)" }}>
-        <span style={{ fontSize: 12 }}>{"\u{1F4A1}"}</span>
-        <span style={{ fontSize: 11, color: T.aurora, fontWeight: 600 }}>{o.insight || p.insight}</span>
-      </div>
-      <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 9.5, color: T.dim, fontFamily: T.mono }}>{o.study || p.study}</span>
-        <span style={{ fontSize: 11, color: T.accent, fontWeight: 600 }}>{u.U.learnMore}</span>
-      </div>
-    </div>
+    <article className="paper">
+      <div className="tag">0{index + 1} &nbsp; / &nbsp; {type}</div>
+      <h3>{cs ? CS.pillars[p.id].title : p.title}</h3>
+      <p>{text}</p>
+      <a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.source} ↗</a>
+      <button onClick={() => onOpen(p.id)} aria-haspopup="dialog">{U.learnMore} →</button>
+    </article>
   );
 }
 
@@ -322,6 +297,7 @@ function DetailModal({ pillarId, onClose }) {
         <div style={{ padding: "28px 36px 40px" }} aria-live="polite" aria-busy={!cur}>
           {!cur && <p style={{ fontSize: 14.5, color: T.sub }}>{u.cs ? "Načítám rozbor…" : "Loading the deep dive…"}</p>}
           {cur && cur.failed && <p style={{ fontSize: 14.5, color: T.warm }}>{u.cs ? "Rozbor se nepodařilo načíst. Zkontroluj připojení a zkus to znovu." : "The deep dive could not be loaded. Check your connection and try again."}</p>}
+          <div className="reading">{[[evidence[pillarId].source, evidence[pillarId].url], ...(furtherReading[pillarId] || [])].map(([label, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>)}</div>
           {secs.map(function (sec, i) {
             return (
               <div key={i} style={{ marginBottom: i < secs.length - 1 ? 36 : 0 }}>
@@ -355,42 +331,31 @@ var LBL = { intensity: ["", "Light walk", "", "", "Moderate", "", "", "Vigorous"
 function lb(a, v) { return a[v] || String(v); }
 
 /* ══════════════ NEW KNOWLEDGE CONTENT ══════════════ */
-var WHY_STATS = [
-  { pre: "~", n: 10, suf: " yrs", l: "average gap between lifespan and healthspan — years lived in poor health" },
-  { pre: "", n: 80, suf: "%", l: "of premature heart disease and type 2 diabetes is preventable (WHO)" },
-  { pre: "20–", n: 30, suf: "%", l: "of longevity is genetic — the rest is built by daily habits" },
-];
-
-var SOLUTION_CARDS = [
-  { icon: "\u{1F52C}", title: "Learn the science", body: "Seven pillars, each grounded in large studies and meta-analyses (the social-connection one alone pooled 148 studies and 308,849 people). Click any pillar for a molecular-level deep dive — no hype, no anecdotes.", link: "#pillars", cta: "Explore the pillars →" },
-  { icon: "\u{1F9CD}", title: "See yourself in 3D", body: "Your personal avatar reacts to every habit in real time — body composition, posture, vitality — and estimates your biological vs. chronological age.", link: "#calculator", cta: "Meet your avatar →" },
-  { icon: "\u{1F4C5}", title: "Act on a protocol", body: "A 30-day starter protocol turns the research into one small step per day. Built for consistency, not perfection — the only variable that matters at 10-year horizons.", link: "#protocol", cta: "Start the protocol →" },
-];
 
 var PROTOCOL = [
   { week: "Week 1", theme: "Foundation", color: "#3B8CC4", items: [
     "Fix a consistent sleep window (same bedtime and wake time, ±30 min — regularity beats duration)",
     "Walk 10 minutes daily after one meal (post-prandial glucose control starts here)",
     "Cut liquid sugar: sodas, juices, sweetened coffee drinks",
-    "Book a blood panel: ApoB, HbA1c, hs-CRP, fasting insulin, vitamin D, Lp(a) — your baseline",
+    "Write down questions about screening for your next check-up.",
   ]},
   { week: "Week 2", theme: "Movement", color: "#2E8B6A", items: [
     "3 × 30 min Zone 2 cardio (you can hold a conversation; build the aerobic base first)",
     "2 × 20 min basic strength: squats, push-ups, rows — bodyweight is enough to start",
-    "Set a daily protein target of ~1.6 g per kg of body weight",
-    "Caffeine cutoff at 14:00 (half-life of 5–6 h protects deep sleep)",
+    "Include a protein source such as beans in a meal.",
+    "Notice how late coffee affects your sleep.",
   ]},
-  { week: "Week 3", theme: "Plate & people", color: "#1B4965", items: [
+  { week: "Week 3", theme: "Plate & people", color: "#17423A", items: [
     "Add one cup of legumes daily — the most consistent food across all Blue Zones",
     "Swap refined seed oils for olive oil; minimize ultra-processed foods",
     "Schedule two real social touchpoints per week (calls count, in-person counts double)",
     "Add 7–10 servings of vegetables across the day, anchored to existing meals",
   ]},
   { week: "Week 4", theme: "Consolidate", color: "#2BA87D", items: [
-    "Add one weekly HIIT session: 4–6 hard intervals of 30–90 seconds",
-    "Try heat or cold exposure: 2–3 sauna sessions or end showers with 30–60 s cold",
-    "Review your blood panel against the optimal ranges below — pick your top 2 gaps",
-    "Set 90-day targets and book a re-test. Consistency compounds from here.",
+    "Choose a weekly activity you enjoy and can comfortably repeat.",
+    "Plan a walk with someone you want to see more often.",
+    "Discuss any recent lab results with your clinician.",
+    "Choose one habit to keep next month.",
   ]},
 ];
 
@@ -445,14 +410,14 @@ var MYTHS = [
 var FAQS = [
   { q: "What single change has the biggest impact?", a: "If you are sedentary: exercise — going from nothing to 150 minutes a week is the steepest part of the benefit curve and improves nearly every other pillar (sleep, mood, insulin sensitivity). If you already train, diet quality carries the largest total potential at up to ~13 years." },
   { q: "Are biological-age tests (epigenetic clocks) worth it?", a: "They are scientifically fascinating but not yet clinical-grade: the same sample sent twice can differ by several years. For now, functional markers — VO2 max, grip strength, ApoB, fasting insulin — tell you more, are cheaper, and are directly actionable. Our avatar's bio-age estimate is a habit-based approximation, not a diagnosis." },
-  { q: "Do I need supplements if I eat well?", a: "Test, don't guess. The defensible basics are vitamin D3 if your blood level is low, omega-3 (EPA/DHA) if you rarely eat fatty fish, and B12 if you are mostly plant-based. Magnesium helps many with sleep. Beyond that, evidence thins out fast — fix deficiencies, skip the hype stack." },
+  { q: "Do I need supplements if I eat well?", a: "Daily multivitamins have not been linked to lower mortality in three large US cohorts. Discuss specific needs and medication interactions with a clinician or pharmacist." },
   { q: "Is intermittent fasting required for longevity?", a: "No. Controlled trials show time-restricted eating performs about the same as ordinary calorie control when calories match. It is a useful adherence tool for some people, not a magic mechanism. Pick the eating pattern you can sustain for decades." },
   { q: "How much alcohol is actually safe?", a: "The honest answer: the protective association of light drinking is heavily confounded, and recent Mendelian-randomization studies find no safe threshold for some outcomes. Practically — less is better, zero is fine, and keeping it light and social captures whatever benefit exists." },
   { q: "What about longevity drugs like rapamycin or metformin?", a: "Rapamycin is the most robust life-extending compound in animal studies, and the TAME trial is testing metformin in humans — but neither has human longevity data yet, and both have real side-effect profiles. They are experiments, not protocols. Everything on this site outperforms them on current human evidence." },
   { q: "If my family dies young, am I doomed? (Or: if they live long, am I safe?)", a: "Neither. Genetics explain 20–30% of lifespan variance. Bad family history makes the seven pillars more valuable, not less — you are compensating for a worse baseline. Good family history is a tailwind you can still squander." },
   { q: "When is it too late to start?", a: "Never, and this is one of the best-replicated findings in the field. Quitting smoking at 60 still adds ~3 years. Starting exercise after 70 still cuts mortality. Muscle responds to training in your 90s. The best time was 20 years ago; the second-best time is genuinely today." },
   { q: "Cardio or strength — which matters more?", a: "Both, for different reasons. VO2 max is the strongest mortality predictor; muscle mass and strength protect independence, bones, and metabolic health late in life. The evidence-based split: ~80% easy Zone 2 volume, 1–2 HIIT sessions, and 2–3 strength sessions per week." },
-  { q: "How accurate is the calculator?", a: "It applies effect sizes from published meta-analyses to population baselines — useful for comparing your habits and seeing relative leverage, not for predicting your personal date. Individual biology, environment, and luck all matter. Treat the output as a compass, not a clock." },
+    { q: "How accurate is the calculator?", a: "This model has not been validated for individual predictions. Compare scenarios only. The interval is illustrative and has no statistical confidence level." },
 ];
 
 /* ══════════════ DEEP CONTENT: HALLMARKS & GLOSSARY ══════════════ */
@@ -500,19 +465,6 @@ function Reveal({ children, delay, style }) {
   return <div ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? "none" : "translateY(26px)", transition: "opacity 0.7s ease " + (delay || 0) + "s, transform 0.7s cubic-bezier(.4,0,.2,1) " + (delay || 0) + "s", ...style }}>{children}</div>;
 }
 
-function CountUp({ to, pre, suf, dec, dur }) {
-  if (dur === undefined) dur = 1400;
-  var [ref, vis] = useReveal(0.4);
-  var [v, setV] = useState(0);
-  useEffect(function () {
-    if (!vis) return;
-    var start = performance.now(), raf;
-    function tick(now) { var t = Math.min((now - start) / dur, 1); setV(to * (1 - Math.pow(1 - t, 3))); if (t < 1) raf = requestAnimationFrame(tick); }
-    raf = requestAnimationFrame(tick);
-    return function () { cancelAnimationFrame(raf); };
-  }, [vis, to, dur]);
-  return <span ref={ref}>{(pre || "") + v.toFixed(dec || 0) + (suf || "")}</span>;
-}
 
 function ScrollProgress() {
   var ref = useRef(null);
@@ -548,7 +500,6 @@ function PillBtn({ children, onClick, primary, big, style }) {
   );
 }
 
-function goTo(id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth" }); }
 
 function SectionHead({ eyebrow, title, sub, light }) {
   var [ref, vis] = useReveal(0.1);
@@ -658,7 +609,7 @@ export default function App() {
   useEffect(function () {
     try { localStorage.setItem("ll-lang", lang); } catch { /* storage unavailable */ }
     document.documentElement.lang = lang;
-    document.title = lang === "cs" ? "Longevity Lab — kolik let zdraví ti dávají tvoje návyky" : "Longevity Lab — how many healthy years your habits add";
+    document.title = lang === "cs" ? "Longevity Lab — průvodce zdravým stárnutím" : "Longevity Lab — a guide to healthy ageing";
   }, [lang]);
   var U = UI[lang], cs = lang === "cs";
   var calcRef = useRef(null);
@@ -675,7 +626,7 @@ export default function App() {
   var [bioOpen, setBioOpen] = useState(false);
   var setB = function (k, v) { setBio(function (pv) { var n = {}; for (var x in pv) n[x] = pv[x]; n[k] = v; return n; }); };
   var result = useMemo(function () { return calcLifespan(inputs, bio); }, [inputs, bio]);
-  var top3 = useMemo(function () { return result.factors.slice().sort(function (a, b) { return b.years - a.years; }).slice(0, 3); }, [result]);
+  var top3 = useMemo(function () { return result.factors.filter(f => f.years > 0).sort(function (a, b) { return b.years - a.years; }).slice(0, 3); }, [result]);
   var gained = r1(result.total - result.base);
   var gainedD = useAnim(gained);
   var scrollCalc = function () { calcRef.current && calcRef.current.scrollIntoView({ behavior: "smooth" }); };
@@ -711,88 +662,25 @@ export default function App() {
       </nav>
 
       <main id="top">
-      {/* HERO */}
-      <section className="hero" style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", paddingTop: 80, background: "linear-gradient(175deg," + T.faint + " 0%," + T.bg + " 40%,rgba(43,168,125,0.03) 100%)" }}>
-        <FrostParticles />
-        <div style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 820, padding: "0 28px" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 20px", borderRadius: 99, background: T.glass, border: "1px solid " + T.glassBorder, marginBottom: 30, backdropFilter: T.blurLight }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: T.aurora, display: "inline-block" }} />
-            <span style={{ fontFamily: T.mono, fontSize: 10.5, color: T.sub, letterSpacing: 1.2, textTransform: "uppercase" }}>{U.hero.badge}</span>
-          </div>
-          <h1 style={{ fontFamily: T.sans, fontSize: "clamp(38px,6.5vw,68px)", fontWeight: 700, color: T.deep, lineHeight: 1.05, marginBottom: 22, letterSpacing: -2 }}>{U.hero.h1a}<br /><span className="gradtxt">{U.hero.h1b}</span></h1>
-          <p style={{ fontSize: "clamp(15px,1.8vw,18.5px)", color: T.sub, lineHeight: 1.78, maxWidth: 580, margin: "0 auto 38px" }}>{U.hero.lead}</p>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginBottom: 52 }}>
-            <PillBtn primary big onClick={scrollCalc} style={{ animation: "gp 3s ease-in-out infinite" }}>{U.hero.ctaCalc}</PillBtn>
-            <PillBtn big onClick={function () { goTo("pillars"); }}>{U.hero.ctaScience}</PillBtn>
-          </div>
-          <div className="hs" style={{ display: "flex", gap: 0, justifyContent: "center", flexWrap: "wrap", ...gc("10px 8px") }}>
-            {U.hero.trust.map(function (b, i) { return (
-              <div key={i} style={{ padding: "10px 26px", textAlign: "center", borderLeft: i > 0 ? "1px solid " + T.glassBorder : "none" }}>
-                <div style={{ fontFamily: T.sans, fontWeight: 700, fontSize: 14.5, color: T.deep }}>{b.t}</div>
-                <div style={{ fontSize: 11, color: T.dim, marginTop: 2 }}>{b.s}</div>
-              </div>); })}
-          </div>
-        </div>
-        <div style={{ position: "absolute", top: "-12%", right: "-6%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle,rgba(59,140,196,0.07),transparent 70%)", pointerEvents: "none", animation: "floaty 16s ease-in-out infinite alternate" }} />
-        <div style={{ position: "absolute", bottom: "-10%", left: "-8%", width: 580, height: 580, borderRadius: "50%", background: "radial-gradient(circle,rgba(43,168,125,0.05),transparent 70%)", pointerEvents: "none", animation: "floaty 20s ease-in-out infinite alternate-reverse" }} />
-      </section>
-
-      {/* PUBLISHED-IN MARQUEE */}
-      <div style={{ padding: "20px 0", borderBottom: "1px solid " + T.glassBorder, background: T.white, overflow: "hidden", position: "relative" }}>
-        <p style={{ textAlign: "center", fontFamily: T.mono, fontSize: 11, letterSpacing: 1.5, textTransform: "uppercase", color: T.dim, marginBottom: 10 }}>{cs ? "Studie, ze kterých vycházíme, vyšly v časopisech" : "The studies we cite were published in"}</p>
-        <div className="marq" aria-hidden="true">
-          {[0, 1].map(function (rep) { return ["PLOS Medicine", "JAMA Internal Medicine", "New England Journal of Medicine", "SLEEP", "The Lancet", "European Journal of Applied Physiology"].map(function (j) { return <span key={rep + j} style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: "#8FA6B8", letterSpacing: 0.3, whiteSpace: "nowrap" }}>{j}</span>; }); })}
-        </div>
-        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(90deg," + T.white + " 0%,transparent 8%,transparent 92%," + T.white + " 100%)" }} />
-      </div>
-
-      {/* WHY LONGEVITY — narrative band */}
-      <section style={{ padding: "96px 0", background: T.bgAlt }}>
-        <div className="mx" style={{ maxWidth: 980 }}>
-          <div className="cg" style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 48, alignItems: "center" }}>
-            <div>
-              <Eyebrow>{U.why.eyebrow}</Eyebrow>
-              <h2 style={{ fontFamily: T.sans, fontSize: "clamp(28px,4vw,40px)", fontWeight: 700, color: T.deep, letterSpacing: -1, lineHeight: 1.15, marginBottom: 18 }}>{U.why.title}</h2>
-              <p style={{ fontSize: 15, color: T.sub, lineHeight: 1.85, marginBottom: 14 }}>{U.why.p1}</p>
-              <p style={{ fontSize: 15, color: T.sub, lineHeight: 1.85 }}>{U.why.p2}</p>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              {WHY_STATS.map(function (s, i) { return (
-                <Reveal key={i} delay={i * 0.12}>
-                  <div className="liftcard" style={{ ...gc("20px 24px"), display: "flex", alignItems: "center", gap: 18 }}>
-                    <div style={{ fontFamily: T.mono, fontSize: 24, fontWeight: 700, color: T.aurora, whiteSpace: "nowrap", minWidth: 92 }}><CountUp to={s.n} pre={s.pre} suf={s.suf} /></div>
-                    <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.55 }}>{cs && CS.why[i] ? CS.why[i] : s.l}</div>
-                  </div>
-                </Reveal>); })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SOLUTION CARDS */}
-      <section style={{ padding: "96px 0 80px" }}>
+      <section className="cover">
+        <img src="/morning.webp" fetchPriority="high" alt="" />
         <div className="mx">
-          <SectionHead eyebrow={U.solution.eyebrow} title={U.solution.title} sub={U.solution.sub} />
-          <div className="pg" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 18 }}>
-            {SOLUTION_CARDS.map(function (c, i) { return (
-              <Reveal key={i} delay={i * 0.14} style={{ height: "100%" }}>
-                <div className="liftcard" style={{ ...gc("30px 28px"), display: "flex", flexDirection: "column", height: "100%" }}>
-                  <div style={{ width: 52, height: 52, borderRadius: 16, background: T.faint, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, marginBottom: 18 }}>{c.icon}</div>
-                  <h3 style={{ fontFamily: T.sans, fontSize: 18, fontWeight: 700, color: T.deep, letterSpacing: -0.4, marginBottom: 10 }}>{cs && CS.solution[i] ? CS.solution[i].title : c.title}</h3>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.75, color: T.sub, flex: 1, marginBottom: 16 }}>{cs && CS.solution[i] ? CS.solution[i].body : c.body}</p>
-                  <a href={c.link} className="flink" style={{ fontSize: 13, color: T.accent, fontWeight: 600 }}>{cs && CS.solution[i] ? CS.solution[i].cta : c.cta}</a>
-                </div>
-              </Reveal>); })}
+          <div className="tag">Longevity Lab &nbsp; / &nbsp; {cs ? "Zdravé stárnutí" : "Healthy ageing"}</div>
+          <h1>{cs ? "Jak stárnout" : "How to age"}<br/><em>{cs ? "ve zdraví" : "in good health"}</em></h1>
+          <p>{cs ? "Co víme o pohybu, spánku a dalších návycích? Projdi si výzkum a vyzkoušej, jak se změny projeví v modelu." : "What do we know about movement, sleep and daily habits? Explore the evidence and try different routines in the simulator."}</p>
+          <div className="actions">
+            <button onClick={scrollCalc}>{cs ? "Vyzkoušet kalkulačku" : "Try the calculator"} ↓</button>
+            <a href="#pillars">{cs ? "Prozkoumat studie" : "Explore studies"}</a>
           </div>
         </div>
       </section>
-
       {/* PILLARS (clickable) */}
       <section id="pillars" style={{ padding: "80px 0", background: T.bgAlt }}>
         <div className="mx">
           <SectionHead eyebrow={U.pillars.eyebrow} title={U.pillars.title} sub={U.pillars.sub} />
-          <div className="pg" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 16 }}>
+          <div className="pg papers" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 16 }}>
             {PILLARS.map(function (p, i) { return <PillarCard key={p.id} p={p} index={i} onOpen={setModal} />; })}
+            <aside className="reader"><h3>{cs ? "Jak číst výsledky" : "Reading the results"}</h3><p>{cs ? "Pozorovací studie sledují, co spolu souvisí. Lidé, kteří častěji sportují, se ale mohou lišit i stravou. Klinické studie porovnávají zásahy za předem určených podmínek. Vždy záleží na tom, koho studie sledovala a co měřila." : "Observational studies track associations. People who exercise more may also eat differently. Trials compare interventions under defined conditions. Always check who took part and what was measured."}</p></aside>
           </div>
         </div>
       </section>
@@ -803,7 +691,7 @@ export default function App() {
       <section id="calculator" ref={calcRef} style={{ padding: "88px 0 100px" }}>
         <div className="mx">
           <SectionHead eyebrow={U.calc.eyebrow} title={<span>{U.calc.titleA}<em style={{ fontStyle: "italic", color: T.accent }}>{U.calc.titleEm}</em>{U.calc.titleB}</span>} sub={U.calc.sub} />
-
+          <p className="model-note">{cs ? "Výsledek je ilustrace, nikoli předpověď délky života. Výchozí věk dožití, váhy návyků i rozmezí jsou předpoklady modelu. Saunu, chlad ani doplňky na roky nepřepočítáváme." : "This is an illustration, not a lifespan prediction. The baseline, weights and range are model assumptions. Sauna, cold and supplements do not count towards years."}</p>
           <div className="cg" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32, alignItems: "start" }}>
             {/* INPUTS */}
             <div style={gc(32)}>
@@ -875,29 +763,31 @@ export default function App() {
               {/* gauge */}
               <div style={{ ...gc("28px 24px"), textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.estLifespan}</div>
+                {result.canShowAge ? <>
                 <Gauge value={result.total} />
                 <div style={{ marginTop: 2, marginBottom: 4 }}>
                   <div style={{ fontFamily: T.mono, fontSize: 9.5, letterSpacing: 1.4, color: T.dim, textTransform: "uppercase" }}>{BU.range}</div>
                   <div style={{ fontFamily: T.mono, fontSize: 15, fontWeight: 700, color: T.mid }}>{result.low} &ndash; {result.high}</div>
                 </div>
-                <div style={{ marginTop: 12, display: "flex", justifyContent: "center", gap: 24 }}>
+                </> : <p className="model-note">{cs ? "Rozmezí zasahuje pod zadaný věk. Pro tento scénář model neumí odhadnout délku života. Dole můžeš porovnat návyky." : "The range overlaps your current age. This model cannot estimate lifespan for this scenario. Compare habits below."}</p>}
+                {result.canShowAge && <div style={{ marginTop: 12, display: "flex", justifyContent: "center", gap: 24 }}>
                   <div><div style={{ fontSize: 10, color: T.dim }}>{U.calc.baseline}</div><div style={{ fontFamily: T.mono, fontWeight: 700, color: T.deep, fontSize: 17 }}>{result.base}</div></div>
                   <div style={{ width: 1, background: T.glassBorder }} />
                   <div><div style={{ fontSize: 10, color: T.dim }}>{U.calc.yourGain}</div><div style={{ fontFamily: T.mono, fontWeight: 700, color: gained >= 0 ? T.aurora : T.warm, fontSize: 17 }}>{gained >= 0 ? "+" : ""}{gainedD}</div></div>
-                </div>
+                </div>}
               </div>
 
-              {/* top 3 */}
+              {top3.length > 0 && (
               <div style={{ ...gc("20px 22px"), marginBottom: 14 }}>
                 <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.top3}</div>
                 {top3.map(function (f, i) { return (<div key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 2 ? 8 : 0 }}><div style={{ width: 24, height: 24, borderRadius: 7, background: f.color, display: "flex", alignItems: "center", justifyContent: "center", color: T.white, fontFamily: T.mono, fontWeight: 700, fontSize: 11 }}>{i + 1}</div><span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: T.deep }}>{f.label}</span><span style={{ fontFamily: T.mono, fontWeight: 700, color: T.aurora, fontSize: 13 }}>+{f.years.toFixed(1)}y</span></div>); })}
               </div>
 
-              {/* breakdown */}
+              )}
               <div style={gc("20px 22px")}>
                 <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.breakdown}</div>
                 <Bars factors={result.factors} />
-                <p style={{ fontSize: 10.5, color: T.dim, lineHeight: 1.6, marginTop: 12, paddingTop: 10, borderTop: "1px solid " + T.glassBorder }}>{BU.method} {BU.rangeNote}</p>
+                <p style={{ fontSize: 13, color: T.dim, lineHeight: 1.6, marginTop: 12, paddingTop: 10, borderTop: "1px solid " + T.glassBorder }}>{BU.method} {BU.rangeNote}</p>
               </div>
             </div>
           </div>

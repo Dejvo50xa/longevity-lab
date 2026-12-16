@@ -1,12 +1,12 @@
 # Longevity Lab
 
-Česko-anglický vzdělávací web o zdravém stárnutí: kalkulačka „kolik let zdraví ti dávají tvoje návyky",
+Česko-anglický vzdělávací web o zdravém stárnutí: interaktivní model návyků,
 sedm pilířů (pohyb, strava, vztahy, spánek, sauna, chlad, doplňky) s hloubkovými rozbory, 30denní protokol,
 biomarkery, slovník a FAQ.
 
 Živě: https://longevity-lab-wheat.vercel.app
 
-Kalkulačka dává **odhad proti průměrné populaci s pásmem nejistoty**, ne předpověď. Web je vzdělávací,
+Kalkulačka porovnává ilustrativní scénáře. Rozmezí nemá statisticky ověřenou spolehlivost. Web je vzdělávací,
 nenahrazuje lékařskou radu.
 
 ## Spuštění
