@@ -240,7 +240,8 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
 
     var loadToken = 0;
     const skinMaps = {};
-    function setModel(gltf, sexKey) {
+    function setModel(gltf, sexKey, outfit) {
+      const athlete = sexKey === "male" && outfit === "sport";
       if (!skinMaps[sexKey]) {
         const texture = new THREE.TextureLoader().load("/models/mature-" + sexKey + ".webp", kick);
         texture.flipY = false;
@@ -249,7 +250,7 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
       }
       var token = ++loadToken;
       var model = cloneSkinned(gltf.scene);
-      var f = { sexKey, model: model, meshes: [], skinMats: [], hairMats: [], props: {}, tips: {}, glow: [], mouth: null, head: null };
+      var f = { sexKey, athlete, model: model, meshes: [], skinMats: [], hairMats: [], props: {}, tips: {}, glow: [], mouth: null, head: null };
       model.traverse(function (o) {
         if (o.name === "mouth") f.mouth = o;
         if (o.name === "anchor_head") f.head = o;
@@ -271,9 +272,16 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
         // textured cut-outs (hair, brows, lashes, the eyes' see-through cornea) with an alpha test
         m.transparent = false; m.depthWrite = true; m.side = THREE.FrontSide;
         if (part === "hair" || part === "eyebrows" || part === "eyelashes" || part === "eyes") {
-          m.alphaTest = part === "hair" ? 0.45 : part === "eyes" ? 0.5 : 0.3;
+          m.alphaTest = part === "hair" ? (athlete ? 0.22 : 0.45) : part === "eyes" ? 0.5 : 0.3;
           m.side = part === "eyes" ? THREE.FrontSide : THREE.DoubleSide;
-          m.alphaToCoverage = part !== "eyes";  // softer strand edges with MSAA
+          m.alphaToCoverage = part !== "eyes" && !athlete;  // softer strand edges with MSAA
+          if (athlete && (part === "eyebrows" || part === "eyelashes")) {
+            m.transparent = true;
+            m.depthWrite = false;
+            m.alphaTest = 0.06;
+            m.opacity = part === "eyebrows" ? 0.68 : 0.45;
+            m.forceSinglePass = true;
+          }
         } else {
           m.alphaTest = 0;
         }
@@ -290,8 +298,17 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
           f.hairMats.push(m);
         }
         if (part === "eyes") { m.color.setRGB(0.74, 0.72, 0.7); m.envMapIntensity = 0.35; m.roughness = 0.22; }  // MakeHuman irises read too bright under the studio light
+        if (athlete && part === "eyes") {
+          m.roughness = 0.21;
+          m.envMapIntensity = 0.38;
+        }
         if (part === "body") {
           m.roughness = 0.56;
+          if (athlete) {
+            m.normalScale.setScalar(0.65);
+            m.roughness = 0.64;
+            m.clearcoat = 0;
+          }
           const mature = skinMaps[sexKey];
           m.userData.ageMix = { value: 0 };
           m.onBeforeCompile = shader => {
@@ -371,7 +388,8 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
       fig.meshes.forEach(function (o) {
         var d = o.morphTargetDictionary;
         if (d.blink !== undefined && !reduced) {
-          const closure = Math.max(0, 1 - Math.abs(t % 4.7 - 3.2) / 0.12);
+          const phase = fig.athlete ? t + 0.45 * Math.sin(t * 0.83) : t;
+          const closure = Math.max(0, 1 - Math.abs(phase % 4.7 - 3.2) / 0.12);
           o.morphTargetInfluences[d.blink] = closure * (1 - 0.55 * cur.morph.tired);
         }
         for (var n in cur.morph) if (d[n] !== undefined) o.morphTargetInfluences[d[n]] = cur.morph[n];
@@ -468,12 +486,13 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
       }
       const blend = 1 - Math.exp(-dt * 8);
       const focus = closeUp.current && fig;
-      const faceHeight = wantRef.current.female ? 1.54 : 1.55;
+      const faceHeight = fig?.athlete ? 1.61 : wantRef.current.female ? 1.54 : 1.55;
+      const zoom = fig?.athlete ? Math.min(5.3, camera.aspect * 7.4) : 3.8;
       const targetY = focus ? faceHeight : 0.93;
       const shift = (targetY - controls.target.y) * blend;
       controls.target.y += shift;
       camera.position.y += shift;
-      camera.zoom += ((focus ? 3.8 : 1) - camera.zoom) * blend;
+      camera.zoom += ((focus ? zoom : 1) - camera.zoom) * blend;
       camera.updateProjectionMatrix();
       controls.update();
       renderer.render(scene, camera);
@@ -524,7 +543,7 @@ export default function Avatar3D({ inputs, gained, style, portrait, height, labe
     var cancelled = false;
     loadModel(sex, style).then(function (gltf) {
       if (cancelled || !stateRef.current) return undefined;
-      return stateRef.current.setModel(gltf, sex).then(function (shown) {
+      return stateRef.current.setModel(gltf, sex, style).then(function (shown) {
         if (shown && !cancelled) cbRef.current.onReady && cbRef.current.onReady();
       });
     }).catch(function () {

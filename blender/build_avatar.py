@@ -96,17 +96,25 @@ def clear_scene():
         bpy.data.actions.remove(a)
 
 
+def appearance(sex, style):
+    if (sex, style) == ('male', 'sport'):
+        return dict(LOOK[sex], skin='mindfront_aksel_skin', hair='short02', eyebrows='eyebrow008', eyes='brownlight')
+    return LOOK[sex]
+
+
 def hair_of(sex, style):
-    return STYLES[style].get('hair', {}).get(sex, LOOK[sex]['hair'])
+    return STYLES[style].get('hair', {}).get(sex, appearance(sex, style)['hair'])
 
 
 def make_person(sex, style, variant):
     """Create one MakeHuman person; returns (rig, objects by part name)."""
     from bl_ext.user_default.mpfb.services.humanservice import HumanService
     from bl_ext.user_default.mpfb.services.targetservice import TargetService
-    look, spec = LOOK[sex], VARIANTS.get(variant, {})
+    look, spec = appearance(sex, style), VARIANTS.get(variant, {})
     hair = hair_of(sex, style)
     pheno = dict(BASE, gender=look['gender'], race={'caucasian': 1., 'asian': 0., 'african': 0.})
+    if (sex, style) == ('male', 'sport'):
+        pheno.update(muscle=.62, weight=.54, proportions=.57)
     pheno.update(spec.get('phenotype', {}))
     info = {
         'name': f'{sex}-{variant}', 'phenotype': pheno, 'rig': 'default',
@@ -416,6 +424,14 @@ def simplify_material(mat, key, look, style_recolor=None):
     for n in list(nt.nodes):
         if n not in (bsdf, diffuse, normal) and n.type not in ('OUTPUT_MATERIAL',):
             nt.nodes.remove(n)
+    detailed = look['skin'] == 'mindfront_aksel_skin'
+    if detailed and key == 'body' and diffuse:
+        # Keep the pore normals but avoid the painted bruising on the Aksel face.
+        path = os.path.join(data_dir(), 'skins', 'middleage_caucasian_male', 'middleage_lightskinned_male_diffuse.png')
+        diffuse.image = bpy.data.images.load(path, check_existing=True)
+    if detailed and key == 'body' and not normal:
+        normal = nt.nodes.new('ShaderNodeTexImage')
+        normal.image = bpy.data.images.load(os.path.join(data_dir(), 'skins', look['skin'], 'Aksel_Skin_NRM.png'))
     if diffuse and key == 'eyes':  # MakeHuman's default 'brown' iris reads as red on screen
         path = os.path.join(data_dir(), 'eyes', 'materials', look['eyes'] + '_eye.png')
         diffuse.image = bpy.data.images.load(path, check_existing=True)
@@ -432,6 +448,8 @@ def simplify_material(mat, key, look, style_recolor=None):
             if hasattr(mat, 'blend_method'):
                 mat.blend_method = 'OPAQUE'
         size = TEXTURE_SIZE.get(key, 1024)
+        if detailed and key in ('body', 'hair'):
+            size *= 2
         if diffuse.image.size[0] > size:
             diffuse.image.scale(size, size)
         if style_recolor and key in style_recolor:
@@ -867,7 +885,7 @@ def build(sex, style, want_preview, quick):
     recol = STYLES[style].get('recolor', {}).get(sex)
     for key, obj in baked.items():
         for mat in obj.data.materials:
-            simplify_material(mat, key, LOOK[sex], recol)
+            simplify_material(mat, key, appearance(sex, style), recol)
         obj.parent = rig
         mod = obj.modifiers.new('skeleton', 'ARMATURE')
         mod.object = rig
