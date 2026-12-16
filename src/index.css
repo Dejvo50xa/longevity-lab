@@ -42,6 +42,6 @@ main h2,main h3,.cover h1{font-family:Georgia,serif!important;font-weight:400!im
 .papers{grid-template-columns:minmax(0,1fr)!important}
 main section[id]{padding-block:52px!important}
 }
-@media(min-width:761px){.cover img{top:68px;height:calc(100% - 68px);object-position:70% 8%}}
+@media(min-width:761px){.cover img{top:68px;height:calc(100% - 68px);object-position:70% 64%}}
 @media(max-width:760px){section[id]{scroll-margin-top:135px}.cover .tag{text-shadow:0 1px 5px #03100d}}
 .reading{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}.reading a{color:#08624d;font-weight:600;font-size:14px}
