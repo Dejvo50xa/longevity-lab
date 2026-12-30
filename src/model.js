@@ -7,7 +7,7 @@ export function r1(n) { return Math.round(n * 10) / 10; }
 
 /* prumerne chovani populace — zaklad 76/81 uz ho zahrnuje, proto se roky
    pocitaji PROTI nemu, ne od nuly (jinak by prumerny clovek dostal roky navic) */
-var AVG = { exVol: 8 / 70, diet: 4.5, sleep: 5, social: 5, cold: 0, supp: 2.5 };
+var AVG = { exVol: 8 / 70, diet: 4.5, sleep: 5, social: 5 };
 function dr(x, max) { return max * (1 - Math.exp(-3 * x)); }
 function smokingYears(inp) {
   if (inp.smokingStatus === 0) return 0;
@@ -19,15 +19,11 @@ function smokingYears(inp) {
 export function calcLifespan(inp, bio) {
   var base = BASE_LIFE[inp.sex];
   var exVol = Math.min((inp.exerciseDays * inp.exerciseIntensity) / 70, 1);
-  var saunaN = Math.min(inp.saunaSessions / 5, 1);
   var raw = [
     { key: "exercise", label: "Exercise", years: dr(exVol, 4.5) - dr(AVG.exVol, 4.5), color: "#296DA0" },
     { key: "nutrition", label: "Nutrition", years: (inp.dietScore - AVG.diet) * 1.55, color: "#2E8B6A" },
     { key: "social", label: "Social", years: (inp.socialScore - AVG.social) * 0.70, color: "#1B4965" },
     { key: "sleep", label: "Sleep", years: (inp.sleepScore - AVG.sleep) * 0.50, color: "#6BA3C7" },
-    { key: "sauna", label: "Sauna", years: dr(saunaN, 3), color: "#5CC9A0" },
-    { key: "cold", label: "Cold", years: (inp.coldExposure - AVG.cold) * 0.11, color: "#8AC4D0" },
-    { key: "supplements", label: "Supplements", years: (inp.supplementScore - AVG.supp) * 0.13, color: "#89CFF0" },
     { key: "smoking", label: "Smoking", years: smokingYears(inp), color: "#C2412E" },
     { key: "alcohol", label: "Alcohol", years: -Math.pow(Math.min(Math.max(inp.alcoholScore - 2, 0), 8) / 8, 1.3) * 5, color: "#E89B4C" },
   ];  // ── metodika ──
@@ -60,7 +56,7 @@ export function calcLifespan(inp, bio) {
   var total = base + posAdj + negAdj + bioAdj;
   // 4) pasmo nejistoty misto jednoho cisla
   var band = 2.2 + Math.abs(posAdj) * 0.12 + (bioUsed ? 0 : 0.8);
-  return { base: base, total: r1(total), low: r1(total - band), high: r1(total + band),
+  return { canShowAge: r1(total - band) > inp.age, base: base, total: r1(total), low: r1(total - band), high: r1(total + band),
            factors: factors, bioAdj: r1(bioAdj), bioUsed: bioUsed, ageF: ageF };
 }
 

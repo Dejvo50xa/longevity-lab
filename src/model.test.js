@@ -66,3 +66,13 @@ test("saved answers are validated before use", () => {
   assert.equal(s.sleepScore, DEFAULT_INPUTS.sleepScore); // wrong type
   assert.equal("hacked" in s, false);
 });
+
+test("sauna, cold and supplement sliders do not award years", () => {
+  const high = { saunaSessions: 7, coldExposure: 10, supplementScore: 10 };
+  assert.deepEqual(calcLifespan(withInput(high)), calcLifespan(DEFAULT_INPUTS));
+});
+
+test("do not display age ranges that overlap the current age", () => {
+  assert.equal(calcLifespan(withInput({age: 90})).canShowAge, false);
+  assert.equal(calcLifespan(DEFAULT_INPUTS).canShowAge, true);
+});
