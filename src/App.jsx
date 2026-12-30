@@ -81,17 +81,14 @@ import { DEFAULT_INPUTS, calcLifespan, r1, sanitizeInputs } from "./model.js";
    ═══════════════════════════════════════════════════════════════ */
 
 var T = {
-  bg: "#FAFBF8", bgAlt: "#EDF3EE", glass: "rgba(255,255,255,0.72)",
-  glassBorder: "rgba(140,170,200,0.22)", glassBorderHover: "rgba(100,150,200,0.35)",
-  deep: "#102D29", mid: "#17423A", accent: "#08624D", accentSoft: "#51A98E",
-  ice: "#BBEAD3", faint: "#E0F2E8", aurora: "#096248", auroraLight: "#84E5B6",
-  warm: "#C2412E", warmLight: "#E89B4C", text: "#182D28", sub: "#405F55",
-  dim: "#48665F", white: "#FFFFFF",
-  shadow: "0 8px 32px rgba(12,45,72,0.07), 0 1.5px 4px rgba(12,45,72,0.04)",
-  shadowLg: "0 20px 60px rgba(12,45,72,0.10), 0 2px 8px rgba(12,45,72,0.05)",
-  mono: "'SF Mono','JetBrains Mono','Fira Code',monospace",
-  sans: "'DM Sans',-apple-system,'Segoe UI',sans-serif",
-  blur: "blur(24px)", blurLight: "blur(14px)", radius: 18, radiusSm: 12,
+  bg: "#FFFFFF", bgAlt: "#F5F5F7", glass: "#FFFFFF",
+  glassBorder: "#D2D2D7", glassBorderHover: "#86868B",
+  deep: "#1D1D1F", mid: "#424245", accent: "#0071E3", accentSoft: "#2997FF",
+  ice: "#E8F2FF", faint: "#F5F5F7", aurora: "#176B45", auroraLight: "#8FD8AF",
+  warm: "#B64400", warmLight: "#E89B4C", text: "#1D1D1F", sub: "#6E6E73",
+  dim: "#6E6E73", white: "#FFFFFF", shadow: "none", shadowLg: "0 12px 40px #0000000F",
+  mono: "var(--font-body)", sans: "var(--font-body)",
+  blur: "blur(20px)", blurLight: "blur(12px)", radius: 24, radiusSm: 16,
 };
 
 /* ════════════════════════ DEEP-DIVE CONTENT ════════════════════════ */
@@ -171,12 +168,12 @@ function Bars({ factors }) {
 function Sl({ min, max, step, value, onChange, label, dv }) {
   if (min === undefined) min = 0; if (max === undefined) max = 10; if (step === undefined) step = 1;
   var pct = ((value - min) / (max - min)) * 100;
-  return (<div style={{ marginBottom: 18 }}>
+  return (<div className="slider-field">
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
       <span style={{ fontSize: 13, fontWeight: 600, color: T.text, fontFamily: T.sans }}>{label}</span>
       <span style={{ fontSize: 13, fontWeight: 700, color: T.accent, fontFamily: T.mono, minWidth: 56, textAlign: "right" }}>{dv !== undefined ? dv : value}</span>
     </div>
-    <input type="range" aria-label={label} aria-valuetext={String(dv !== undefined ? dv : value)} min={min} max={max} step={step} value={value} onChange={function (e) { onChange(Number(e.target.value)); }} style={{ width: "100%", height: 5, appearance: "none", WebkitAppearance: "none", borderRadius: 99, outline: "none", cursor: "pointer", background: "linear-gradient(to right," + T.accent + " 0%," + T.accent + " " + pct + "%," + T.faint + " " + pct + "%," + T.faint + " 100%)" }} />
+    <input type="range" aria-label={label} aria-valuetext={String(dv !== undefined ? dv : value)} min={min} max={max} step={step} value={value} onChange={function (e) { onChange(Number(e.target.value)); }} style={{ width: "100%", height: 5, appearance: "none", WebkitAppearance: "none", borderRadius: 99, outline: "none", cursor: "pointer", background: "linear-gradient(to right," + T.accent + " 0%," + T.accent + " " + pct + "%," + T.glassBorder + " " + pct + "%," + T.glassBorder + " 100%)" }} />
   </div>);
 }
 
@@ -191,7 +188,7 @@ function PillarCard({ p, index, onOpen }) {
       <h3>{cs ? CS.pillars[p.id].title : p.title}</h3>
       <p>{text}</p>
       <a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.source} ↗</a>
-      <button onClick={() => onOpen(p.id)} aria-haspopup="dialog">{U.learnMore} →</button>
+      <button onClick={() => onOpen(p.id)} aria-haspopup="dialog">{U.learnMore}</button>
     </article>
   );
 }
@@ -281,12 +278,12 @@ function DetailModal({ pillarId, onClose }) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={onClose}>
       <div style={{ position: "absolute", inset: 0, background: "rgba(12,45,72,0.45)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }} />
-      <div ref={dlg.panelRef} role="dialog" aria-modal="true" aria-labelledby="detail-title" onClick={function (e) { e.stopPropagation(); }} style={{ position: "relative", textAlign: "left", background: T.white, borderRadius: 22, maxWidth: 720, width: "100%", maxHeight: "88vh", overflow: "auto", boxShadow: "0 40px 100px rgba(12,45,72,0.25), 0 0 0 1px rgba(140,170,200,0.15)", padding: 0 }}>
+      <div className="detail-dialog" ref={dlg.panelRef} role="dialog" aria-modal="true" aria-labelledby="detail-title" onClick={function (e) { e.stopPropagation(); }} style={{ position: "relative", textAlign: "left", background: T.white, borderRadius: 22, maxWidth: 720, width: "100%", maxHeight: "88vh", overflow: "auto", boxShadow: "0 40px 100px rgba(12,45,72,0.25), 0 0 0 1px rgba(140,170,200,0.15)", padding: 0 }}>
         {/* header */}
         <div style={{ padding: "28px 36px 20px", borderBottom: "1px solid " + T.glassBorder, position: "sticky", top: 0, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderRadius: "22px 22px 0 0", zIndex: 2 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: "color-mix(in srgb, " + color + " 35%, " + T.deep + ")", marginBottom: 4 }}>{u.U.modal.deepDive}</div>
+              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, textTransform: "uppercase", color: "color-mix(in srgb, " + color + " 35%, " + T.deep + ")", marginBottom: 4 }}>{u.U.modal.deepDive}</div>
               <h2 id="detail-title" style={{ fontFamily: T.sans, fontSize: 24, fontWeight: 700, color: T.deep, letterSpacing: -0.5 }}>{title}</h2>
               {study && <a href={study.url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 6, fontSize: 12.5, fontWeight: 600, color: T.accent }}>{u.cs ? "Hlavní studie: " : "Main study: "}{(u.cs && CS.pillars[pillarId] && CS.pillars[pillarId].study) || study.study} ↗</a>}
             </div>
@@ -462,67 +459,36 @@ var GLOSSARY = [
 /* ══════════════ MOTION PRIMITIVES ══════════════ */
 function Reveal({ children, delay, style }) {
   var [ref, vis] = useReveal(0.08);
-  return <div ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? "none" : "translateY(26px)", transition: "opacity 0.7s ease " + (delay || 0) + "s, transform 0.7s cubic-bezier(.4,0,.2,1) " + (delay || 0) + "s", ...style }}>{children}</div>;
+  return <div className="reveal" ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? "none" : "translateY(26px)", transition: "opacity 0.7s ease " + (delay || 0) + "s, transform 0.7s cubic-bezier(.4,0,.2,1) " + (delay || 0) + "s", ...style }}>{children}</div>;
 }
 
 
-function ScrollProgress() {
-  var ref = useRef(null);
-  useEffect(function () {
-    function onScroll() {
-      var h = document.documentElement;
-      var p = h.scrollTop / (h.scrollHeight - h.clientHeight);
-      if (ref.current) ref.current.style.width = (p * 100).toFixed(2) + "%";
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return function () { window.removeEventListener("scroll", onScroll); };
-  }, []);
-  return <div style={{ position: "absolute", bottom: -1, left: 0, height: 2.5, width: "100%", pointerEvents: "none" }}><div ref={ref} style={{ height: "100%", width: "0%", background: "linear-gradient(90deg," + T.accent + "," + T.aurora + ")", borderRadius: 2 }} /></div>;
-}
-
-/* ══════════════ NEW UI PRIMITIVES ══════════════ */
 function Eyebrow({ children, light }) {
-  return <div style={{ fontFamily: T.mono, fontSize: 10.5, letterSpacing: 3, textTransform: "uppercase", color: light ? T.auroraLight : T.accent, marginBottom: 10, fontWeight: 600 }}>{children}</div>;
+  return <div className={"eyebrow" + (light ? " on-dark" : "")}>{children}</div>;
 }
 
 function PillBtn({ children, onClick, primary, big, style }) {
-  var base = { border: "none", cursor: "pointer", fontFamily: T.sans, fontWeight: 600, borderRadius: 999, transition: "transform 0.15s ease, box-shadow 0.15s ease", padding: big ? "16px 36px" : "11px 26px", fontSize: big ? 15.5 : 13.5 };
-  var look = primary
-    ? { background: T.accent, color: T.white, boxShadow: "0 6px 20px rgba(59,140,196,0.30)" }
-    : { background: T.glass, color: T.deep, border: "1.5px solid " + T.glassBorder, backdropFilter: T.blurLight, WebkitBackdropFilter: T.blurLight };
-  return (
-    <button onClick={onClick} style={{ ...base, ...look, ...style }}
-      onMouseEnter={function (e) { e.currentTarget.style.transform = "translateY(-2px)"; if (primary) e.currentTarget.style.boxShadow = "0 10px 26px rgba(59,140,196,0.38)"; }}
-      onMouseLeave={function (e) { e.currentTarget.style.transform = "translateY(0)"; if (primary) e.currentTarget.style.boxShadow = "0 6px 20px rgba(59,140,196,0.30)"; }}>
-      {children}
-    </button>
-  );
+  return <button onClick={onClick} className={"pill-button" + (primary ? " primary" : "") + (big ? " large" : "")} style={style}>{children}</button>;
 }
-
 
 function SectionHead({ eyebrow, title, sub, light }) {
-  var [ref, vis] = useReveal(0.1);
   return (
-    <div ref={ref} style={{ textAlign: "center", marginBottom: 48, opacity: vis ? 1 : 0, transform: vis ? "none" : "translateY(20px)", transition: "all 0.7s ease" }}>
+    <header className={"section-head" + (light ? " on-dark" : "")}>
       <Eyebrow light={light}>{eyebrow}</Eyebrow>
-      <h2 style={{ fontFamily: T.sans, fontSize: "clamp(28px,4.4vw,44px)", fontWeight: 700, color: light ? T.white : T.deep, letterSpacing: -1.2, lineHeight: 1.12 }}>{title}</h2>
-      {sub && <p style={{ color: light ? "rgba(214,232,243,0.75)" : T.sub, marginTop: 12, fontSize: 15, maxWidth: 560, margin: "12px auto 0", lineHeight: 1.7 }}>{sub}</p>}
-    </div>
+      <h2>{title}</h2>
+      {sub && <p>{sub}</p>}
+    </header>
   );
 }
 
-function Faq({ q, a, light }) {
+function Faq({ q, a }) {
   var [open, setOpen] = useState(false);
   return (
-    <div style={{ border: "1px solid " + (light ? "rgba(140,170,200,0.25)" : T.glassBorder), borderRadius: 16, background: light ? "rgba(255,255,255,0.04)" : T.white, marginBottom: 10, overflow: "hidden", transition: "all 0.25s ease" }}>
-      <button onClick={function () { setOpen(!open); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, padding: "18px 22px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
-        <span style={{ fontFamily: T.sans, fontSize: 15, fontWeight: 600, color: light ? T.white : T.deep, lineHeight: 1.4 }}>{q}</span>
-        <span style={{ flexShrink: 0, width: 28, height: 28, borderRadius: 99, border: "1.5px solid " + T.accent, color: T.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 600, transform: open ? "rotate(45deg)" : "none", transition: "transform 0.25s ease" }}>+</span>
+    <div className="faq-item">
+      <button aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>{q}</span><span className="faq-toggle" aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
-      <div style={{ maxHeight: open ? 400 : 0, overflow: "hidden", transition: "max-height 0.35s cubic-bezier(.4,0,.2,1)" }}>
-        <p style={{ padding: "0 22px 20px", fontSize: 13.5, lineHeight: 1.8, color: light ? "rgba(214,232,243,0.8)" : T.sub }}>{a}</p>
-      </div>
+      <div hidden={!open}><p>{a}</p></div>
     </div>
   );
 }
@@ -537,10 +503,10 @@ function BiomarkerModal({ marker, onClose }) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={onClose}>
       <div style={{ position: "absolute", inset: 0, background: "rgba(12,45,72,0.45)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }} />
-      <div ref={dlg.panelRef} role="dialog" aria-modal="true" aria-labelledby="bio-title" onClick={function (e) { e.stopPropagation(); }} style={{ position: "relative", textAlign: "left", background: T.white, borderRadius: 22, maxWidth: 620, width: "100%", maxHeight: "86vh", overflow: "auto", boxShadow: "0 40px 100px rgba(12,45,72,0.25)", padding: "32px 36px 36px" }}>
+      <div className="detail-dialog" ref={dlg.panelRef} role="dialog" aria-modal="true" aria-labelledby="bio-title" onClick={function (e) { e.stopPropagation(); }} style={{ position: "relative", textAlign: "left", background: T.white, borderRadius: 22, maxWidth: 620, width: "100%", maxHeight: "86vh", overflow: "auto", boxShadow: "0 40px 100px rgba(12,45,72,0.25)", padding: "32px 36px 36px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
           <div>
-            <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.accent, marginBottom: 4 }}>{u.U.bio.mTitle}</div>
+            <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, textTransform: "uppercase", color: T.accent, marginBottom: 4 }}>{u.U.bio.mTitle}</div>
             <h2 id="bio-title" style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 700, color: T.deep, letterSpacing: -0.6 }}>{m.name}</h2>
           </div>
           <button ref={dlg.closeRef} type="button" aria-label={u.cs ? "Zavřít" : "Close"} onClick={onClose} style={{ width: 44, height: 44, borderRadius: 99, border: "1px solid " + T.glassBorder, background: T.faint, cursor: "pointer", fontSize: 20, color: T.sub, lineHeight: 1, flexShrink: 0 }}>&times;</button>
@@ -560,7 +526,7 @@ function BiomarkerModal({ marker, onClose }) {
             </div>); })}
         </div>
         <div style={{ padding: "14px 18px", borderRadius: 14, background: T.faint, border: "1px solid " + T.glassBorder }}>
-          <span style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 1.5, color: T.dim, textTransform: "uppercase", display: "block", marginBottom: 4 }}>{u.U.bio.mNotes}</span>
+          <span style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, textTransform: "uppercase", display: "block", marginBottom: 4 }}>{u.U.bio.mNotes}</span>
           <span style={{ fontSize: 12.5, lineHeight: 1.65, color: T.sub }}>{m.test}</span>
         </div>
       </div>
@@ -575,16 +541,16 @@ function GlossarySection() {
   var items = GLOSSARY.map(function (g) { var c = u.cs && CS.glossary[g.term]; return { key: g.term, term: c ? c.t : g.term, def: c ? c.d : g.def }; });
   var filtered = items.filter(function (g) { return (g.term + " " + g.def).toLowerCase().indexOf(q.toLowerCase()) !== -1; });
   return (
-    <section id="glossary" style={{ padding: "96px 0", background: T.bgAlt }}>
-      <div className="mx" style={{ maxWidth: 920 }}>
+    <section id="glossary" className="section section-gray">
+      <div className="mx">
         <SectionHead eyebrow={u.U.glos.eyebrow} title={u.U.glos.title} sub={u.U.glos.sub} />
         <div style={{ maxWidth: 420, margin: "0 auto 32px", position: "relative" }}>
           <span style={{ position: "absolute", left: 20, top: "50%", transform: "translateY(-50%)", color: T.dim, fontSize: 14 }}>{"\u{1F50D}"}</span>
           <input type="search" aria-label={u.U.glos.search.replace("{n}", GLOSSARY.length)} value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={u.U.glos.search.replace("{n}", GLOSSARY.length)} className="srch" style={{ width: "100%", padding: "13px 20px 13px 46px", borderRadius: 999, border: "1.5px solid " + T.glassBorder, fontFamily: T.sans, fontSize: 14, outline: "none", background: T.white, color: T.deep }} />
         </div>
-        <div className="pg" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
+        <div className="glossary-grid">
           {filtered.map(function (g) { return (
-            <div key={g.key} className="liftcard" style={{ padding: "18px 20px", borderRadius: 16, background: T.white, border: "1px solid " + T.glassBorder }}>
+            <div key={g.key} className="glossary-card">
               <div style={{ fontFamily: T.sans, fontSize: 14.5, fontWeight: 700, color: T.accent, marginBottom: 6 }}>{g.term}</div>
               <p style={{ fontSize: 12.5, lineHeight: 1.7, color: T.sub }}>{g.def}</p>
             </div>); })}
@@ -604,6 +570,19 @@ export default function App() {
   useEffect(function () { try { localStorage.setItem("ll-inputs", JSON.stringify(inputs)); } catch { /* storage unavailable */ } }, [inputs]);
   var isDefault = JSON.stringify(inputs) === JSON.stringify(DEFAULT_INPUTS);
   var [modal, setModal] = useState(null);
+  var [menuOpen, setMenuOpen] = useState(false);
+  var menuButton = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeMenu(event) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", closeMenu);
+    return () => document.removeEventListener("keydown", closeMenu);
+  }, [menuOpen]);
   var [bioModal, setBioModal] = useState(null);
   var [lang, setLang] = useState(function () { try { return localStorage.getItem("ll-lang") || "cs"; } catch { return "cs"; } });
   useEffect(function () {
@@ -629,56 +608,53 @@ export default function App() {
   var top3 = useMemo(function () { return result.factors.filter(f => f.years > 0).sort(function (a, b) { return b.years - a.years; }).slice(0, 3); }, [result]);
   var gained = r1(result.total - result.base);
   var gainedD = useAnim(gained);
-  var scrollCalc = function () { calcRef.current && calcRef.current.scrollIntoView({ behavior: "smooth" }); };
+  var scrollCalc = function () { setMenuOpen(false); calcRef.current && calcRef.current.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   function Div() { return <div style={{ height: 1, background: "linear-gradient(90deg, transparent, " + T.glassBorder + ", transparent)", margin: "0 auto", maxWidth: 600 }} />; }
-  var gc = function (s) { return { background: T.glass, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: "1px solid " + T.glassBorder, borderRadius: T.radius, boxShadow: T.shadow, padding: s }; };
 
   return (
     <LangCtx.Provider value={lang}>
     <>
-      <style>{"\n*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\nhtml{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}\nbody{background:" + T.bg + ";color:" + T.text + ";font-family:" + T.sans + ";overflow-x:hidden}\n::selection{background:" + T.ice + ";color:" + T.deep + "}\ninput[type=range]{-webkit-appearance:none;appearance:none}\ninput[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:" + T.white + ";border:2px solid " + T.accent + ";cursor:pointer;box-shadow:0 2px 8px rgba(12,45,72,0.15);transition:transform 0.15s}\ninput[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}\ninput[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:" + T.white + ";border:2px solid " + T.accent + ";cursor:pointer}\ninput[type=range]:focus{outline:none}\ninput[type=range]:focus-visible,.srch:focus-visible,input[type=number]:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:3px solid " + T.deep + ";outline-offset:3px;border-radius:6px}\n.skip{position:absolute;left:12px;top:-60px;z-index:300;background:" + T.deep + ";color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}.skip:focus{top:12px}\n.navlink,.flink{text-decoration:none}\nsection[id],#top{scroll-margin-top:72px}\n[role=button]{-webkit-tap-highlight-color:transparent}\n@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}}\n.mx{max-width:1120px;margin:0 auto;padding:0 28px}\n@media(max-width:840px){.cg{grid-template-columns:1fr!important}.er{grid-template-columns:1fr!important}.hs{flex-direction:column;gap:4px!important}.pg{grid-template-columns:1fr!important}.navwrap{flex-wrap:wrap;row-gap:6px!important;padding:10px 16px!important}.navlinks{order:3;width:100%;overflow-x:auto;gap:20px!important;padding:4px 2px 2px;scrollbar-width:none}.navlinks a{white-space:nowrap;padding:6px 0}section[id],#top{scroll-margin-top:110px}.hero{padding-top:128px!important;padding-bottom:40px}}\n@media(max-width:560px){.hs>div{border-left:none!important;border-top:1px solid rgba(140,170,200,0.22)}.hs>div:first-child{border-top:none}}\n@keyframes gp{0%,100%{box-shadow:0 0 0 0 rgba(59,140,196,0.12)}50%{box-shadow:0 0 0 14px rgba(59,140,196,0)}}\n@keyframes floaty{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-18px,14px) scale(1.06)}100%{transform:translate(12px,-10px) scale(0.98)}}\n@keyframes marq{to{transform:translateX(-50%)}}\n.marq{display:flex;gap:56px;width:max-content;animation:marq 26s linear infinite;align-items:center}\n.marq:hover{animation-play-state:paused}\n.gradtxt{background:linear-gradient(95deg,#3B8CC4 10%,#2BA87D 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.navlink{position:relative}\n.navlink::after{content:'';position:absolute;left:0;bottom:-4px;width:0;height:2px;border-radius:2px;background:#3B8CC4;transition:width 0.25s ease}\n.navlink:hover::after{width:100%}\n.liftcard{transition:transform 0.3s cubic-bezier(.4,0,.2,1),box-shadow 0.3s ease,border-color 0.3s ease}\n.liftcard:hover{transform:translateY(-5px);box-shadow:0 20px 60px rgba(12,45,72,0.12),0 2px 8px rgba(12,45,72,0.06)!important;border-color:rgba(100,150,200,0.4)!important}\n      "}</style>
 
       {modal && <DetailModal pillarId={modal} onClose={function () { setModal(null); }} />}
       {bioModal && <BiomarkerModal marker={bioModal} onClose={function () { setBioModal(null); }} />}
 
-      {/* NAV — fixed glass bar */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "rgba(245,248,250,0.82)", backdropFilter: T.blur, WebkitBackdropFilter: T.blur, borderBottom: "1px solid " + T.glassBorder }}>
+      <nav className="site-nav" aria-label={cs ? "Hlavní navigace" : "Main navigation"}>
         <a className="skip" href="#top">{cs ? "Přeskočit na obsah" : "Skip to content"}</a>
-        <div className="mx navwrap" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 28px" }}>
-          <a href="#top" className="navlink" style={{ fontFamily: T.sans, fontWeight: 700, fontSize: 15.5, color: T.deep }}><span aria-hidden="true" style={{ color: T.aurora, fontFamily: T.mono }}>{"// "}</span>Longevity Lab</a>
-          <div className="navlinks" style={{ display: "flex", gap: 26, alignItems: "center" }}>
-            {[[U.nav.science, "pillars"], [U.nav.protocol, "protocol"], [U.nav.biomarkers, "biomarkers"], [U.nav.glossary, "glossary"], [U.nav.faq, "faq"]].map(function (l) { return <a key={l[1]} href={"#" + l[1]} className="navlink" style={{ fontSize: 13.5, fontWeight: 600, color: T.mid }}>{l[0]}</a>; })}
+        <div className="mx navwrap">
+          <a href="#top" className="brand" onClick={() => setMenuOpen(false)}>Longevity Lab</a>
+          <div id="site-navigation" className={"navlinks" + (menuOpen ? " is-open" : "")}>
+            {[[U.nav.science, "pillars"], [U.nav.protocol, "protocol"], [U.nav.biomarkers, "biomarkers"], [U.nav.glossary, "glossary"], [U.nav.faq, "faq"]].map(l => <a key={l[1]} href={"#" + l[1]} onClick={() => setMenuOpen(false)}>{l[0]}</a>)}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ display: "flex", background: "rgba(255,255,255,0.55)", border: "1px solid " + T.glassBorder, borderRadius: 99, overflow: "hidden" }}>
-              {["cs", "en"].map(function (l) { return (
-                <button key={l} onClick={function () { setLang(l); }} style={{ padding: "5px 11px", background: lang === l ? T.accent : "transparent", color: lang === l ? T.white : T.sub, border: "none", cursor: "pointer", fontFamily: T.mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>{l}</button>
-              ); })}
+          <div className="nav-tools">
+            <div className="language-switch" aria-label={cs ? "Jazyk" : "Language"}>
+              {["cs", "en"].map(l => <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
             </div>
             <PillBtn primary onClick={scrollCalc}>{U.nav.calcNow}</PillBtn>
+            <button ref={menuButton} className="menu-toggle" aria-label={menuOpen ? (cs ? "Zavřít menu" : "Close menu") : (cs ? "Otevřít menu" : "Open menu")} aria-expanded={menuOpen} aria-controls="site-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+              <span /><span />
+            </button>
           </div>
         </div>
-        <ScrollProgress />
       </nav>
 
       <main id="top">
       <section className="cover">
-        <img src="/morning.webp" fetchPriority="high" alt="" />
-        <div className="mx">
-          <div className="tag">Longevity Lab &nbsp; / &nbsp; {cs ? "Zdravé stárnutí" : "Healthy ageing"}</div>
-          <h1>{cs ? "Jak stárnout" : "How to age"}<br/><em>{cs ? "ve zdraví" : "in good health"}</em></h1>
+        <div className="mx cover-copy">
+          <div className="eyebrow">Longevity Lab</div>
+          <h1>{cs ? "Jak stárnout" : "How to age"}<br/>{cs ? "ve zdraví." : "in good health."}</h1>
           <p>{cs ? "Co víme o pohybu, spánku a dalších návycích? Projdi si výzkum a vyzkoušej, jak se změny projeví v modelu." : "What do we know about movement, sleep and daily habits? Explore the evidence and try different routines in the simulator."}</p>
           <div className="actions">
-            <button onClick={scrollCalc}>{cs ? "Vyzkoušet kalkulačku" : "Try the calculator"} ↓</button>
-            <a href="#pillars">{cs ? "Prozkoumat studie" : "Explore studies"}</a>
+            <PillBtn primary big onClick={scrollCalc}>{cs ? "Vyzkoušet kalkulačku" : "Try the calculator"}</PillBtn>
+            <a href="#pillars">{cs ? "Prozkoumat studie" : "Explore studies"} <span aria-hidden="true">›</span></a>
           </div>
         </div>
+        <div className="cover-image"><img src="/morning.webp" fetchPriority="high" alt="" /></div>
       </section>
       {/* PILLARS (clickable) */}
-      <section id="pillars" style={{ padding: "80px 0", background: T.bgAlt }}>
+      <section id="pillars" className="section section-gray">
         <div className="mx">
           <SectionHead eyebrow={U.pillars.eyebrow} title={U.pillars.title} sub={U.pillars.sub} />
-          <div className="pg papers" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 16 }}>
+          <div className="papers">
             {PILLARS.map(function (p, i) { return <PillarCard key={p.id} p={p} index={i} onOpen={setModal} />; })}
             <aside className="reader"><h3>{cs ? "Jak číst výsledky" : "Reading the results"}</h3><p>{cs ? "Pozorovací studie sledují, co spolu souvisí. Lidé, kteří častěji sportují, se ale mohou lišit i stravou. Klinické studie porovnávají zásahy za předem určených podmínek. Vždy záleží na tom, koho studie sledovala a co měřila." : "Observational studies track associations. People who exercise more may also eat differently. Trials compare interventions under defined conditions. Always check who took part and what was measured."}</p></aside>
           </div>
@@ -688,20 +664,20 @@ export default function App() {
       <Div />
 
       {/* CALCULATOR */}
-      <section id="calculator" ref={calcRef} style={{ padding: "88px 0 100px" }}>
+      <section id="calculator" ref={calcRef} className="section">
         <div className="mx">
-          <SectionHead eyebrow={U.calc.eyebrow} title={<span>{U.calc.titleA}<em style={{ fontStyle: "italic", color: T.accent }}>{U.calc.titleEm}</em>{U.calc.titleB}</span>} sub={U.calc.sub} />
+          <SectionHead eyebrow={U.calc.eyebrow} title={<span>{U.calc.titleA}<span>{U.calc.titleEm}</span>{U.calc.titleB}</span>} sub={U.calc.sub} />
           <p className="model-note">{cs ? "Výsledek je ilustrace, nikoli předpověď délky života. Výchozí věk dožití, váhy návyků i rozmezí jsou předpoklady modelu. Saunu, chlad ani doplňky na roky nepřepočítáváme." : "This is an illustration, not a lifespan prediction. The baseline, weights and range are model assumptions. Sauna, cold and supplements do not count towards years."}</p>
-          <div className="cg" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32, alignItems: "start" }}>
+          <div className="calculator-grid">
             {/* INPUTS */}
-            <div style={gc(32)}>
+            <div className="calc-controls">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
                 <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.dim, marginBottom: 16, letterSpacing: 2 }}>{U.calc.basics}</div>
                 <button type="button" disabled={isDefault} onClick={function () { setInputs(sanitizeInputs(null)); setBio({ apob: "", hba1c: "", crp: "", bp: "", vo2: "" }); }} style={{ background: "none", border: "none", padding: "6px 0", fontFamily: T.sans, fontSize: 12.5, fontWeight: 600, color: isDefault ? T.dim : T.accent, cursor: isDefault ? "default" : "pointer", textDecoration: isDefault ? "none" : "underline", opacity: isDefault ? 0.75 : 1 }}>{cs ? "Začít znovu" : "Start over"}</button>
               </div>
               <Sl label={U.calc.age} value={inputs.age} onChange={function (v) { set("age", v); }} min={18} max={90} />
               <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-                {["male", "female"].map(function (s) { return (<button key={s} onClick={function () { set("sex", s); }} style={{ flex: 1, padding: "10px 0", borderRadius: 10, fontSize: 13, fontFamily: T.sans, fontWeight: 600, cursor: "pointer", transition: "all 0.2s", background: inputs.sex === s ? T.accent : T.glass, color: inputs.sex === s ? T.white : T.sub, border: "1.5px solid " + (inputs.sex === s ? T.accent : T.glassBorder), boxShadow: inputs.sex === s ? "0 2px 8px rgba(59,140,196,0.2)" : "none" }}>{s === "male" ? U.calc.male : U.calc.female}</button>); })}
+                {["male", "female"].map(function (s) { return (<button key={s} aria-pressed={inputs.sex === s} onClick={function () { set("sex", s); }} style={{ flex: 1, padding: "10px 0", borderRadius: 10, fontSize: 13, fontFamily: T.sans, fontWeight: 600, cursor: "pointer", transition: "all 0.2s", background: inputs.sex === s ? T.accent : T.glass, color: inputs.sex === s ? T.white : T.sub, border: "1.5px solid " + (inputs.sex === s ? T.accent : T.glassBorder), boxShadow: inputs.sex === s ? "0 2px 8px rgba(59,140,196,0.2)" : "none" }}>{s === "male" ? U.calc.male : U.calc.female}</button>); })}
               </div>
               <div style={{ height: 1, background: T.glassBorder, margin: "4px 0 20px" }} />
               <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.dim, marginBottom: 16, letterSpacing: 2 }}>{U.calc.activity}</div>
@@ -722,8 +698,8 @@ export default function App() {
               <Sl label={U.calc.alcohol} value={inputs.alcoholScore} onChange={function (v) { set("alcoholScore", v); }} dv={lb(LB.alcohol, inputs.alcoholScore)} />
 
               <div style={{ height: 1, background: T.glassBorder, margin: "18px 0 14px" }} />
-              <button onClick={function () { setBioOpen(!bioOpen); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.dim, letterSpacing: 2, textAlign: "left" }}>{BU.title}</span>
+              <button aria-expanded={bioOpen} onClick={function () { setBioOpen(!bioOpen); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.dim, letterSpacing: 0.3, textAlign: "left" }}>{BU.title}</span>
                 <span style={{ fontSize: 11, color: T.accent, fontWeight: 600, whiteSpace: "nowrap", marginLeft: 8 }}>{bioOpen ? BU.hide : BU.show}</span>
               </button>
               {bioOpen && (
@@ -751,18 +727,18 @@ export default function App() {
             </div>
 
             {/* RESULTS */}
-            <div style={{ position: "sticky", top: 20 }}>
+            <div className="calc-results">
               {/* character */}
               {/* no backdrop blur here: the browser would redo the blur under the animated 3D figure every frame */}
-              <div style={{ ...gc("20px 20px 12px"), backdropFilter: "none", WebkitBackdropFilter: "none", background: "rgba(255,255,255,0.9)", textAlign: "center", marginBottom: 14 }}>
-                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 8 }}>{U.calc.avatar}</div>
+              <div className="avatar-card">
+                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, marginBottom: 8 }}>{U.calc.avatar}</div>
                 <AvatarStage inputs={inputs} gained={gained} cs={cs} />
                 <div style={{ fontSize: 11, color: T.dim, marginTop: 8, fontStyle: "italic" }}>{U.calc.avatarNote}</div>
               </div>
 
               {/* gauge */}
-              <div style={{ ...gc("28px 24px"), textAlign: "center", marginBottom: 14 }}>
-                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.estLifespan}</div>
+              <div className="gauge-card">
+                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, marginBottom: 10 }}>{U.calc.estLifespan}</div>
                 {result.canShowAge ? <>
                 <Gauge value={result.total} />
                 <div style={{ marginTop: 2, marginBottom: 4 }}>
@@ -778,14 +754,14 @@ export default function App() {
               </div>
 
               {top3.length > 0 && (
-              <div style={{ ...gc("20px 22px"), marginBottom: 14 }}>
-                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.top3}</div>
-                {top3.map(function (f, i) { return (<div key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 2 ? 8 : 0 }}><div style={{ width: 24, height: 24, borderRadius: 7, background: f.color, display: "flex", alignItems: "center", justifyContent: "center", color: T.white, fontFamily: T.mono, fontWeight: 700, fontSize: 11 }}>{i + 1}</div><span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: T.deep }}>{f.label}</span><span style={{ fontFamily: T.mono, fontWeight: 700, color: T.aurora, fontSize: 13 }}>+{f.years.toFixed(1)}y</span></div>); })}
+              <div className="gains-card">
+                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, marginBottom: 10 }}>{U.calc.top3}</div>
+                {top3.map(function (f, i) { return (<div key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 2 ? 8 : 0 }}><div style={{ width: 24, height: 24, borderRadius: 7, background: f.color, display: "flex", alignItems: "center", justifyContent: "center", color: T.white, fontFamily: T.mono, fontWeight: 700, fontSize: 11 }}>{i + 1}</div><span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: T.deep }}>{cs && CS.factors[f.key] ? CS.factors[f.key] : f.label}</span><span style={{ fontFamily: T.mono, fontWeight: 700, color: T.aurora, fontSize: 13 }}>+{f.years.toFixed(1)}{cs ? " r." : " y"}</span></div>); })}
               </div>
 
               )}
-              <div style={gc("20px 22px")}>
-                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, marginBottom: 10 }}>{U.calc.breakdown}</div>
+              <div className="breakdown-card">
+                <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, marginBottom: 10 }}>{U.calc.breakdown}</div>
                 <Bars factors={result.factors} />
                 <p style={{ fontSize: 13, color: T.dim, lineHeight: 1.6, marginTop: 12, paddingTop: 10, borderTop: "1px solid " + T.glassBorder }}>{BU.method} {BU.rangeNote}</p>
               </div>
@@ -795,15 +771,15 @@ export default function App() {
       </section>
 
       {/* 30-DAY PROTOCOL */}
-      <section id="protocol" style={{ padding: "96px 0", background: T.bgAlt }}>
-        <div className="mx" style={{ maxWidth: 880 }}>
+      <section id="protocol" className="section section-gray">
+        <div className="mx">
           <SectionHead eyebrow={U.protocol.eyebrow} title={U.protocol.title} sub={U.protocol.sub} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="protocol-grid">
             {PROTOCOL.map(function (w, i) { return (
               <Reveal key={i} delay={i * 0.1}>
-              <div style={{ ...gc("26px 30px"), display: "grid", gridTemplateColumns: "120px 1fr", gap: 24 }} className="er liftcard">
+              <div className="protocol-card">
                 <div>
-                  <div style={{ fontFamily: T.mono, fontSize: 11, letterSpacing: 1.5, color: T.dim, textTransform: "uppercase" }}>{cs && CS.protocol[i] ? CS.protocol[i].week : w.week}</div>
+                  <div style={{ fontFamily: T.mono, fontSize: 11, letterSpacing: 0.3, color: T.dim, textTransform: "uppercase" }}>{cs && CS.protocol[i] ? CS.protocol[i].week : w.week}</div>
                   <div style={{ fontFamily: T.sans, fontSize: 19, fontWeight: 700, color: w.color, letterSpacing: -0.4, marginTop: 2 }}>{cs && CS.protocol[i] ? CS.protocol[i].theme : w.theme}</div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
@@ -820,15 +796,13 @@ export default function App() {
       </section>
 
       {/* BIOMARKERS — deep band */}
-      <section id="biomarkers" style={{ padding: "96px 0", background: "linear-gradient(180deg," + T.deep + " 0%,#11385A 100%)" }}>
+      <section id="biomarkers" className="section section-dark">
         <div className="mx">
           <SectionHead light eyebrow={U.bio.eyebrow} title={U.bio.title} sub={U.bio.sub} />
-          <div className="pg" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14 }}>
+          <div className="biomarker-grid">
             {BIOMARKERS.map(function (b, i) { return (
               <Reveal key={i} delay={(i % 3) * 0.1} style={{ height: "100%" }}>
-                <div {...pressable(function () { setBioModal(b); })} style={{ padding: "22px 24px", borderRadius: T.radius, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(140,170,200,0.2)", cursor: "pointer", transition: "all 0.3s ease", height: "100%" }}
-                  onMouseEnter={function (e) { e.currentTarget.style.background = "rgba(255,255,255,0.09)"; e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.borderColor = "rgba(92,201,160,0.4)"; }}
-                  onMouseLeave={function (e) { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "rgba(140,170,200,0.2)"; }}>
+                <div className="biomarker-card" {...pressable(function () { setBioModal(b); })}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
                     <span style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: T.white }}>{(cs && CS.biomarkers[b.name] ? CS.biomarkers[b.name].name : b.name)}</span>
                     <span style={{ fontFamily: T.mono, fontSize: 10, color: T.ice, opacity: 0.7 }}>{(cs && CS.biomarkers[b.name] ? CS.biomarkers[b.name].freq : b.freq)}</span>
@@ -844,13 +818,13 @@ export default function App() {
       </section>
 
       {/* MYTHS */}
-      <section style={{ padding: "96px 0 80px" }}>
-        <div className="mx" style={{ maxWidth: 920 }}>
+      <section id="myths" className="section">
+        <div className="mx">
           <SectionHead eyebrow={U.myths.eyebrow} title={U.myths.title} sub={U.myths.sub} />
-          <div className="cg" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <div className="myth-grid">
             {MYTHS.map(function (m, i) { return (
               <Reveal key={i} delay={(i % 2) * 0.12} style={{ height: "100%" }}>
-              <div className="liftcard" style={{ ...gc("24px 26px"), height: "100%" }}>
+              <div className="myth-card">
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 10 }}>
                   <span style={{ color: T.warm, fontWeight: 700, fontSize: 15, flexShrink: 0 }}>✗</span>
                   <span style={{ fontFamily: T.sans, fontSize: 15, fontWeight: 700, color: T.deep, lineHeight: 1.4, textDecoration: "line-through", textDecorationColor: "rgba(217,88,67,0.45)", textDecorationThickness: 2 }}>{cs && CS.myths[i] ? CS.myths[i].myth : m.myth}</span>
@@ -866,13 +840,13 @@ export default function App() {
       </section>
 
       {/* HALLMARKS OF AGING */}
-      <section style={{ padding: "96px 0", background: T.white, borderTop: "1px solid " + T.glassBorder, borderBottom: "1px solid " + T.glassBorder }}>
+      <section id="hallmarks" className="section section-gray">
         <div className="mx">
           <SectionHead eyebrow={U.hall.eyebrow} title={U.hall.title} sub={U.hall.sub} />
-          <div className="pg" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12 }}>
+          <div className="hallmark-grid">
             {HALLMARKS.map(function (h, i) { return (
               <Reveal key={i} delay={(i % 4) * 0.08} style={{ height: "100%" }}>
-                <div className="liftcard" style={{ padding: "20px 20px", borderRadius: 16, background: T.bg, border: "1px solid " + T.glassBorder, height: "100%", display: "flex", flexDirection: "column" }}>
+                <div className="hallmark-card">
                   <div style={{ fontSize: 22, marginBottom: 10 }}>{h.icon}</div>
                   <div style={{ fontFamily: T.sans, fontSize: 13.5, fontWeight: 700, color: T.deep, marginBottom: 6, letterSpacing: -0.2 }}>{(cs && CS.hallmarks[h.name] ? CS.hallmarks[h.name].name : h.name)}</div>
                   <p style={{ fontSize: 11.5, lineHeight: 1.65, color: T.sub, flex: 1, marginBottom: 10 }}>{(cs && CS.hallmarks[h.name] ? CS.hallmarks[h.name].desc : h.desc)}</p>
@@ -884,11 +858,11 @@ export default function App() {
       </section>
 
       {/* EVIDENCE */}
-      <section style={{ padding: "76px 0", background: T.bgAlt }}>
+      <section id="evidence" className="section">
         <div className="mx">
           <SectionHead eyebrow={U.evid.eyebrow} title={U.evid.title} sub={U.evid.sub} />
           <div style={{ display: "grid", gap: 2 }}>
-            {EVIDENCE.map(function (s, i) { return (<a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="er" style={{ textDecoration: "none", padding: "16px 22px", display: "grid", gridTemplateColumns: "50px 1fr 200px", gap: 14, alignItems: "center", background: T.white, border: "1px solid " + T.glassBorder, borderRadius: i === 0 ? "12px 12px 0 0" : i === EVIDENCE.length - 1 ? "0 0 12px 12px" : "0", transition: "background 0.2s ease" }}
+            {EVIDENCE.map(function (s, i) { return (<a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="evidence-row" style={{ textDecoration: "none", padding: "16px 22px", display: "grid", gridTemplateColumns: "50px 1fr 200px", gap: 14, alignItems: "center", background: T.white, border: "1px solid " + T.glassBorder, borderRadius: i === 0 ? "12px 12px 0 0" : i === EVIDENCE.length - 1 ? "0 0 12px 12px" : "0", transition: "background 0.2s ease" }}
               onMouseEnter={function (e) { e.currentTarget.style.background = T.faint; }}
               onMouseLeave={function (e) { e.currentTarget.style.background = T.white; }}>
               <div style={{ fontFamily: T.mono, fontSize: 16, fontWeight: 700, color: T.accent }}>{s.year}</div>
@@ -902,49 +876,41 @@ export default function App() {
       <GlossarySection />
 
       {/* FAQ */}
-      <section id="faq" style={{ padding: "96px 0" }}>
-        <div className="mx" style={{ maxWidth: 760 }}>
+      <section id="faq" className="section">
+        <div className="mx narrow">
           <SectionHead eyebrow={U.faq.eyebrow} title={U.faq.title} />
           {FAQS.map(function (f, i) { var o = cs && CS.faqs[i] ? CS.faqs[i] : f; return <Faq key={i} q={o.q} a={o.a} />; })}
         </div>
       </section>
 
-      {/* CTA BAND */}
-      <section style={{ padding: "0 0 96px" }}>
+      <section className="closing-section section-gray">
         <div className="mx">
-          <div style={{ borderRadius: 28, padding: "clamp(40px,6vw,72px) clamp(24px,5vw,64px)", textAlign: "center", background: "linear-gradient(135deg," + T.deep + " 0%,#16466B 60%,#1E5E5A 100%)", position: "relative", overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: "-40%", right: "-10%", width: 420, height: 420, borderRadius: "50%", background: "radial-gradient(circle,rgba(92,201,160,0.18),transparent 70%)", pointerEvents: "none" }} />
-            <div style={{ position: "relative" }}>
-              <h2 style={{ fontFamily: T.sans, fontSize: "clamp(26px,4.5vw,44px)", fontWeight: 700, color: T.white, letterSpacing: -1.2, lineHeight: 1.12, marginBottom: 14 }}>{U.cta.titleA}<br />{U.cta.titleB}</h2>
-              <p style={{ color: "rgba(214,232,243,0.75)", fontSize: 15, lineHeight: 1.7, marginBottom: 30, maxWidth: 480, margin: "0 auto 30px" }}>{U.cta.sub}</p>
-              <div style={{ marginTop: 26 }}>
-                <PillBtn primary big onClick={scrollCalc} style={{ background: T.white, color: T.deep, boxShadow: "0 8px 24px rgba(0,0,0,0.2)" }}>{U.cta.btn}</PillBtn>
-              </div>
-            </div>
-          </div>
+          <h2>{U.cta.titleA}<br />{U.cta.titleB}</h2>
+          <p>{U.cta.sub}</p>
+          <PillBtn primary big onClick={scrollCalc}>{U.cta.btn}</PillBtn>
         </div>
       </section>
 
       </main>
 
       {/* FOOTER */}
-      <footer style={{ borderTop: "1px solid " + T.glassBorder, background: T.white }}>
+      <footer className="site-footer">
         <div className="mx" style={{ padding: "56px 28px 0" }}>
-          <div className="pg" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 32 }}>
+          <div className="footer-grid">
             <div>
-              <div style={{ fontFamily: T.sans, fontWeight: 700, fontSize: 16, color: T.deep, marginBottom: 10 }}><span style={{ color: T.aurora, fontFamily: T.mono }}>{"// "}</span>Longevity Lab</div>
+              <div style={{ fontFamily: T.sans, fontWeight: 700, fontSize: 16, color: T.deep, marginBottom: 10 }}>Longevity Lab</div>
               <p style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.7, maxWidth: 280 }}>{U.footer.desc}</p>
             </div>
             <div>
-              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.explore}</div>
+              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.explore}</div>
               {[[U.footer.lPillars, "pillars"], [U.footer.lCalc, "calculator"], [U.footer.lProtocol, "protocol"], [U.footer.lBio, "biomarkers"]].map(function (l) { return <a key={l[1]} href={"#" + l[1]} className="flink" style={{ display: "block", fontSize: 13, color: T.sub, marginBottom: 9, fontWeight: 500 }}>{l[0]}</a>; })}
             </div>
             <div>
-              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.knowledge}</div>
-              {[[U.footer.lMyths, "faq"], [U.footer.lEvid, "faq"], [U.footer.lFaq, "faq"]].map(function (l, i) { return <a key={i} href={"#" + l[1]} className="flink" style={{ display: "block", fontSize: 13, color: T.sub, marginBottom: 9, fontWeight: 500 }}>{l[0]}</a>; })}
+              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.knowledge}</div>
+              {[[U.footer.lMyths, "myths"], [U.footer.lEvid, "evidence"], [U.footer.lFaq, "faq"]].map(function (l, i) { return <a key={i} href={"#" + l[1]} className="flink" style={{ display: "block", fontSize: 13, color: T.sub, marginBottom: 9, fontWeight: 500 }}>{l[0]}</a>; })}
             </div>
             <div>
-              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 2, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.sources}</div>
+              <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, textTransform: "uppercase", marginBottom: 14 }}>{U.footer.sources}</div>
               {["JAMA Internal Med", "PLOS Medicine", "NEJM", "SLEEP Journal"].map(function (j) { return <div key={j} style={{ fontSize: 13, color: T.sub, marginBottom: 9, fontWeight: 500 }}>{j}</div>; })}
             </div>
           </div>
