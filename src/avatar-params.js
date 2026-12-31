@@ -37,3 +37,12 @@ export function targetParams(inputs, gained) {
     sr: r, sg: g, sb: b,
   };
 }
+
+// Which photo fits the answers: public/avatars/<sex>-<style>-<30|50|70>-<fit|avg|heavy>.webp
+export function photoName(inputs, gained, style) {
+  var p = targetParams(inputs, gained);
+  var age = p.bioAge < 40 ? 30 : p.bioAge < 60 ? 50 : 70;
+  var shape = p.muscle * 0.6 + (inputs.dietScore / 10) * 0.6 - p.heavy * 0.1;  // default answers = 0.48
+  var build = shape >= 0.72 ? "fit" : shape <= 0.28 ? "heavy" : "avg";
+  return (p.female ? "female" : "male") + "-" + style + "-" + age + "-" + build;
+}

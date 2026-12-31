@@ -25,7 +25,10 @@ npm test         # testy modelu kalkulačky
 - `src/model.js` — model kalkulačky (`calcLifespan`) a kontrola uložených odpovědí; testy v `src/model.test.js`.
 - `src/details-en.js`, `src/details-cs.js` — dlouhé rozbory pilířů; načítají se až po otevření pilíře.
 - `src/content-cs.js` — české texty a anglické texty rozhraní (objekt `UI`).
-- `src/Avatar3D.jsx` — realistická 3D postava (three.js), která reaguje na posuvníky. Načítá se až u kalkulačky;
+- `src/AvatarPhoto.jsx` — výchozí avatar: fotorealistický snímek vymyšleného člověka, plynule se prolíná při změně.
+  Snímky jsou v `public/avatars/<pohlaví>-<styl>-<30|50|70>-<fit|avg|heavy>.webp` (54 kusů, vytvořil je ChatGPT);
+  který se ukáže, vybírá `photoName` v `src/avatar-params.js`. Když se snímek nenačte, ukáže se 2D postava.
+- `src/Avatar3D.jsx` — realistická 3D postava (three.js), která reaguje na posuvníky. Načítá se až po kliknutí na „Otočit ve 3D“;
   bez WebGL 2, při omezeném pohybu nebo při chybě načítání zůstává `src/Avatar2D.jsx` (SVG).
 - `src/avatar-params.js` — jak odpovědi mění vzhled postavy (sdílí 2D i 3D).
 - `public/models/avatar-<pohlaví>-<styl>.glb` — 3D postavy (muž, žena × sportovec, právník, gangster) s tvary
