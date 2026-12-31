@@ -260,6 +260,32 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 1px s
   .detail-dialog h2 { font-size: 28px !important; }
   .detail-dialog p { padding-left: 0 !important; }
 }
+/* Reveal once using one shared observer; animate only composited properties. */
+.reveal { transition: opacity .55s ease-out, transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: var(--reveal-delay, 0s); }
+.reveal.reveal-pending:not(.is-visible) { opacity: 0; transform: translateY(16px); }
+.papers > .reveal > .paper { height: 100%; }
+.study-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.study-filters button { border: 1px solid #d2d2d7; border-radius: 999px; padding: 10px 18px; min-height: 44px; background: white; color: #424245; font: inherit; font-size: 15px; cursor: pointer; }
+.study-filters button[aria-pressed="true"] { background: #0071e3; border-color: #0071e3; color: white; }
+.study-filters button:focus-visible, .study-card a:focus-visible { outline: 3px solid #0071e3; outline-offset: 4px; }
+.study-count { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.study-context { max-width: 76ch; font-size: 15px; line-height: 1.6; color: var(--muted); margin-bottom: 32px; }
+.study-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.study-card { height: 100%; display: flex; flex-direction: column; padding: 32px; background: #f5f5f7; border-radius: 24px; }
+.study-meta { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+.study-card h3 { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; margin-bottom: 16px; }
+.study-card p { font-size: 16px; line-height: 1.6; margin-bottom: 18px; }
+.study-card .study-limitation { color: var(--muted); font-size: 14px; }
+.study-card a { color: #0066cc; font-size: 15px; margin-top: auto; padding-block: 10px; align-self: flex-start; }
+@media (max-width: 734px) {
+  .reveal { transition-duration: .35s; transition-delay: 0s; }
+  .reveal.reveal-pending:not(.is-visible) { transform: translateY(10px); }
+  .study-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .study-card { padding: 24px; }
+  .study-card h3 { font-size: 22px; }
+  .study-filters { gap: 6px; }
+  .study-filters button { padding-inline: 14px; font-size: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1 !important; transform: none !important; }
