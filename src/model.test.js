@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { calcLifespan, sanitizeInputs, DEFAULT_INPUTS, BASE_LIFE, INPUT_RANGE } from "./model.js";
+import { photoName } from "./avatar-params.js";
 
 const withInput = (patch) => ({ ...DEFAULT_INPUTS, ...patch });
 const total = (patch, bio) => calcLifespan(withInput(patch), bio).total;
@@ -75,4 +77,16 @@ test("sauna, cold and supplement sliders do not award years", () => {
 test("do not display age ranges that overlap the current age", () => {
   assert.equal(calcLifespan(withInput({age: 90})).canShowAge, false);
   assert.equal(calcLifespan(DEFAULT_INPUTS).canShowAge, true);
+});
+
+test("every avatar photo the calculator can ask for exists", () => {
+  const seen = new Set();
+  for (const sex of ["male", "female"]) for (const style of ["sport", "lawyer", "gangster"])
+    for (const age of [20, 50, 85]) for (const [exerciseDays, dietScore] of [[7, 9], [3, 5], [0, 0]]) {
+      const name = photoName({ ...DEFAULT_INPUTS, sex, age, exerciseDays, exerciseIntensity: 9, dietScore }, 0, style);
+      assert.ok(existsSync(new URL("../public/avatars/" + name + ".webp", import.meta.url)), name);
+      seen.add(name);
+    }
+  assert.equal(seen.size, 54);
+  assert.equal(photoName(DEFAULT_INPUTS, 0, "sport"), "male-sport-30-avg");
 });

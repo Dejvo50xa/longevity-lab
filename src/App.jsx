@@ -6,10 +6,12 @@ import { UI, CS, BIOUI } from "./content-cs.js";
 var LangCtx = createContext("cs");
 function useUI() { var l = useContext(LangCtx); return { lang: l, U: UI[l], cs: l === "cs" }; }
 import Avatar2D from "./Avatar2D.jsx";
+import AvatarPhoto from "./AvatarPhoto.jsx";
+import { photoName } from "./avatar-params.js";
 var Avatar3D = lazy(function () { return import("./Avatar3D.jsx"); });
 
-/* 3D avatar when the device can do it; the 2D one stays as the placeholder and the fallback
-   (no WebGL 2, reduced motion, or the model fails to load). */
+/* The photo avatar is the default. The 3D figure loads only after a click, when the device can do it
+   (WebGL 2, no reduced motion). The 2D one is the placeholder for 3D and the fallback for both. */
 function canUse3D() {
   try {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -27,8 +29,11 @@ function AvatarStage({ inputs, gained, cs }) {
   var ref = useRef(null);
   var [near, setNear] = useState(false);
   var [ok3d] = useState(canUse3D);
+  var [want3d, setWant3d] = useState(false);
   var [ready, setReady] = useState(false);
-  var [failed, setFailed] = useState(false);
+  var [failed3d, setFailed3d] = useState(false);
+  var [failedPhoto, setFailedPhoto] = useState(false);
+  var onPhotoFail = useCallback(function () { setFailedPhoto(true); }, []);
   var [style, setStyle] = useState(function () {
     try { var v = localStorage.getItem(STYLE_KEY); return STYLE_IDS.indexOf(v) >= 0 ? v : "sport"; } catch { return "sport"; }
   });
@@ -37,40 +42,47 @@ function AvatarStage({ inputs, gained, cs }) {
     try { localStorage.setItem(STYLE_KEY, v); } catch { /* private mode: just don't remember */ }
   }
   useEffect(function () {
-    if (!ok3d || near) return undefined;
+    if (near) return undefined;
     var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "600px" });
     io.observe(ref.current);
     return function () { io.disconnect(); };
-  }, [ok3d, near]);
-  var show3d = ok3d && near && !failed;
-  var label = cs ? "3D postava, která se mění podle tvých odpovědí" : "3D figure that changes with your answers";
+  }, [near]);
+  var show3d = want3d && !failed3d;
+  var showPhoto = !show3d && !failedPhoto;
+  var label = cs ? "Postava, která se mění podle tvých odpovědí" : "Figure that changes with your answers";
   var names = STYLE_LABELS[cs ? "cs" : "en"][inputs.sex === "female" ? "female" : "male"];
+  var note = show3d
+    ? (cs ? "Tažením otočíš postavu" : "Drag to rotate")
+    : (cs ? "Vymyšlený člověk, obrázek vytvořila AI. Mění se podle věku, pohybu, stravy a pití." : "Invented person, AI-generated image. Changes with age, exercise, diet and drinking.");
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      {show3d && ready && (
-        <div role="radiogroup" aria-label={cs ? "Oblečení postavy" : "Figure's outfit"} style={{ display: "flex", gap: 6, justifyContent: "center", marginBottom: 6 }}>
-          {STYLE_IDS.map(function (id, i) {
-            var on = style === id;
-            return (
-              <button key={id} type="button" role="radio" aria-checked={on} onClick={function () { pick(id); }}
-                style={{ fontFamily: T.sans, fontSize: 12, fontWeight: 600, padding: "6px 12px", minHeight: 32, borderRadius: 999, cursor: "pointer",
-                  border: "1px solid " + (on ? T.mid : T.glassBorderHover), background: on ? T.mid : T.white, color: on ? T.white : T.mid }}>
-                {names[i]}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {!ready && <Avatar2D inputs={inputs} gained={gained} />}
-      {ready && <button className="zoom" aria-pressed={portrait} onClick={() => setPortrait(!portrait)}>{portrait ? (cs ? "Celá postava" : "Full body") : (cs ? "Detail obličeje" : "Face close-up")}</button>}
+      <div role="radiogroup" aria-label={cs ? "Oblečení postavy" : "Figure's outfit"} style={{ display: "flex", gap: 6, justifyContent: "center", marginBottom: 6 }}>
+        {STYLE_IDS.map(function (id, i) {
+          var on = style === id;
+          return (
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={function () { pick(id); }}
+              style={{ fontFamily: T.sans, fontSize: 12, fontWeight: 600, padding: "6px 12px", minHeight: 32, borderRadius: 999, cursor: "pointer",
+                border: "1px solid " + (on ? T.mid : T.glassBorderHover), background: on ? T.mid : T.white, color: on ? T.white : T.mid }}>
+              {names[i]}
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" className="zoom" aria-pressed={portrait} onClick={() => setPortrait(!portrait)}>{portrait ? (cs ? "Celá postava" : "Full body") : (cs ? "Detail obličeje" : "Face close-up")}</button>
+      {ok3d && !failed3d && <button type="button" className="zoom" aria-pressed={want3d} onClick={() => { setReady(false); setWant3d(!want3d); }}>{want3d ? (cs ? "Zpět na fotku" : "Back to photo") : (cs ? "Otočit ve 3D" : "Rotate in 3D")}</button>}
+      {showPhoto && (near
+        ? <AvatarPhoto name={photoName(inputs, gained, style)} portrait={portrait} label={label} onFail={onPhotoFail} />
+        : <div className="avatar-photo" />)}
+      {!showPhoto && !(show3d && ready) && <Avatar2D inputs={inputs} gained={gained} />}
       {show3d && (
-        <div style={{ position: ready ? "relative" : "absolute", inset: 0, opacity: ready ? 1 : 0, transition: "opacity .6s ease" }}>
+        <div style={{ position: ready ? "relative" : "absolute", inset: 0, opacity: ready ? 1 : 0, pointerEvents: ready ? "auto" : "none", transition: "opacity .6s ease" }}>
           <Suspense fallback={null}>
             <Avatar3D inputs={inputs} gained={gained} style={style} portrait={portrait} height={440} label={label}
-              onReady={function () { setReady(true); }} onFail={function () { setFailed(true); setReady(false); }} />
+              onReady={function () { setReady(true); }} onFail={function () { setFailed3d(true); setReady(false); }} />
           </Suspense>
         </div>
       )}
+      <div style={{ fontSize: 11, color: T.dim, marginTop: 8, fontStyle: "italic" }}>{note}</div>
     </div>
   );
 }
@@ -771,7 +783,6 @@ export default function App() {
               <div className="avatar-card">
                 <div style={{ fontFamily: T.mono, fontSize: 10, letterSpacing: 0.3, color: T.dim, marginBottom: 8 }}>{U.calc.avatar}</div>
                 <AvatarStage inputs={inputs} gained={gained} cs={cs} />
-                <div style={{ fontSize: 11, color: T.dim, marginTop: 8, fontStyle: "italic" }}>{U.calc.avatarNote}</div>
               </div>
 
               {/* gauge */}
