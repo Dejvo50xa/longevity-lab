@@ -1,3 +1,4 @@
+import { studies } from "./studies.js";
 import { evidence, furtherReading } from "./evidence.js";
 import { useState, useRef, useEffect, useMemo, useCallback, createContext, useContext, lazy, Suspense } from "react";
 import { UI, CS, BIOUI } from "./content-cs.js";
@@ -107,15 +108,35 @@ var PILLARS = [
 ];
 
 /* ══════════════ HOOKS ══════════════ */
-function useReveal(threshold) {
-  if (threshold === undefined) threshold = 0.15;
-  var ref = useRef(null);
-  var [vis, setVis] = useState(false);
-  useEffect(function () {
-    var el = ref.current; if (!el) return;
-    var obs = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { setVis(true); obs.disconnect(); } }, { threshold: threshold });
-    obs.observe(el); return function () { obs.disconnect(); };
-  }, [threshold]);
+const revealCallbacks = new Map();
+let revealObserver;
+function useReveal() {
+  const ref = useRef(null);
+  const [vis, setVis] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight - 24) return;
+    if (!revealObserver) revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          revealCallbacks.get(entry.target)?.();
+          revealObserver?.unobserve(entry.target);
+          revealCallbacks.delete(entry.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+    // Only animate content that starts below the viewport.
+    el.classList.add("reveal-pending");
+    revealCallbacks.set(el, () => setVis(true));
+    revealObserver.observe(el);
+    return () => {
+      el.classList.remove("reveal-pending");
+      revealObserver?.unobserve(el);
+      revealCallbacks.delete(el);
+      if (revealObserver && !revealCallbacks.size) { revealObserver.disconnect(); revealObserver = undefined; }
+    };
+  }, []);
   return [ref, vis];
 }
 
@@ -313,16 +334,7 @@ function DetailModal({ pillarId, onClose }) {
 }
 
 /* ══════════════ EVIDENCE ══════════════ */
-var EVIDENCE = [
-  { year: "2022", title: "Estimating impact of food choices on life expectancy", a: "Fadnes et al.", j: "PLOS Medicine", f: "Model: +10.7 (women) / +13.0 (men) yrs from age 20", url: "https://doi.org/10.1371/journal.pmed.1003889" },
-  { year: "2015", title: "Sauna bathing and fatal cardiovascular events", a: "Laukkanen et al.", j: "JAMA Internal Medicine", f: "4\u20137x/wk: 50% lower CVD mortality (Finnish men)", url: "https://doi.org/10.1001/jamainternmed.2014.8187" },
-  { year: "2012", title: "Leisure time physical activity and mortality", a: "Moore et al.", j: "PLOS Medicine", f: "+3.4 yrs at 150\u2013299 min/wk, up to +4.5", url: "https://doi.org/10.1371/journal.pmed.1001335" },
-  { year: "2024", title: "Sleep regularity and all-cause mortality", a: "Windred et al.", j: "SLEEP", f: "Most regular sleepers: 20\u201348% lower death risk", url: "https://doi.org/10.1093/sleep/zsad253" },
-  { year: "2010", title: "Social relationships and mortality risk", a: "Holt-Lunstad et al.", j: "PLOS Medicine", f: "Stronger ties: 50% higher likelihood of survival", url: "https://doi.org/10.1371/journal.pmed.1000316" },
-  { year: "2019", title: "Vitamin D and Omega-3 supplementation", a: "Manson et al.", j: "New England J of Medicine", f: "No drop in major events; 28% fewer heart attacks", url: "https://doi.org/10.1056/NEJMoa1811403" },
-  { year: "2011", title: "Minimum amount of physical activity for reduced mortality", a: "Wen et al.", j: "The Lancet", f: "15 min/day: 14% lower mortality, +3 yrs", url: "https://doi.org/10.1016/S0140-6736(11)60749-6" },
-  { year: "2000", title: "Human physiological responses to immersion into water of different temperatures", a: "\u0160r\u00e1mek et al.", j: "Eur J Appl Physiol", f: "14 \u00b0C water: noradrenaline +530%", url: "https://doi.org/10.1007/s004210050065" },
-];
+
 
 var LBL = { intensity: ["", "Light walk", "", "", "Moderate", "", "", "Vigorous", "", "", "Elite"], cold: ["None", "", "Occasional", "", "", "Regular", "", "", "", "", "Daily"], diet: ["Fast food", "", "", "", "Average", "", "", "", "Plant-rich", "", "Optimal"], sleep: ["Chaotic", "", "", "", "Irregular", "", "", "", "Consistent", "", "Perfect"], supps: ["None", "", "", "Basics", "", "", "", "Targeted", "", "", "Optimised"], social: ["Isolated", "", "", "", "Some", "", "", "", "Strong", "", "Thriving"], smoking: ["Never", "Former", "Current"], alcohol: ["None", "", "", "Light", "", "Moderate", "", "", "Heavy", "", "Excessive"] };
 function lb(a, v) { return a[v] || String(v); }
@@ -457,9 +469,9 @@ var GLOSSARY = [
 ];
 
 /* ══════════════ MOTION PRIMITIVES ══════════════ */
-function Reveal({ children, delay, style }) {
-  var [ref, vis] = useReveal(0.08);
-  return <div className="reveal" ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? "none" : "translateY(26px)", transition: "opacity 0.7s ease " + (delay || 0) + "s, transform 0.7s cubic-bezier(.4,0,.2,1) " + (delay || 0) + "s", ...style }}>{children}</div>;
+function Reveal({ children, delay = 0, style }) {
+  const [ref, vis] = useReveal();
+  return <div ref={ref} className={"reveal" + (vis ? " is-visible" : "")} style={{ "--reveal-delay": Math.min(delay, 0.15) + "s", ...style }}>{children}</div>;
 }
 
 
@@ -473,11 +485,11 @@ function PillBtn({ children, onClick, primary, big, style }) {
 
 function SectionHead({ eyebrow, title, sub, light }) {
   return (
-    <header className={"section-head" + (light ? " on-dark" : "")}>
+    <Reveal><header className={"section-head" + (light ? " on-dark" : "")}>
       <Eyebrow light={light}>{eyebrow}</Eyebrow>
       <h2>{title}</h2>
       {sub && <p>{sub}</p>}
-    </header>
+    </header></Reveal>
   );
 }
 
@@ -559,6 +571,32 @@ function GlossarySection() {
       </div>
     </section>
   );
+}
+
+const studyTopics = { all: ["Vše", "All"], exercise: ["Pohyb", "Exercise"], nutrition: ["Strava", "Nutrition"], sleep: ["Spánek", "Sleep"], social: ["Vztahy", "Relationships"], sauna: ["Sauna", "Sauna"], cold: ["Otužování", "Cold water"], supplements: ["Doplňky", "Supplements"], risk: ["Kouření a alkohol", "Smoking & alcohol"] };
+const studyKinds = { meta: ["Metaanalýza", "Meta-analysis"], review: ["Systematický přehled", "Systematic review"], cohort: ["Kohortová studie", "Cohort study"], trial: ["Randomizovaná studie", "Randomized trial"] };
+function StudiesSection() {
+  const { cs, lang } = useUI();
+  const [topic, setTopic] = useState("all");
+  const filtered = studies.filter(s => topic === "all" || s.topic === topic);
+  return <section id="evidence" className="section">
+    <div className="mx">
+      <SectionHead eyebrow={cs ? "Výzkum v souvislostech" : "Research in context"} title={cs ? "Přehled studií" : "What the studies say."} sub={cs ? "U 21 vybraných prací najdeš shrnutí výsledků i omezení. Odkaz tě zavede k původní publikaci." : "21 selected papers. Each includes a finding, a limitation and the original source."} />
+      <div className="study-filters" role="group" aria-label={cs ? "Téma studií" : "Study topic"}>
+        {Object.entries(studyTopics).map(([id, names]) => <button key={id} aria-pressed={topic === id} onClick={() => setTopic(id)}>{names[cs ? 0 : 1]}</button>)}
+      </div>
+      <p className="study-count" role="status">{cs ? "Zobrazeno" : "Showing"} {filtered.length} / {studies.length}</p>
+      <p className="study-context">{cs ? "Souvislost není důkaz příčiny. Přehledy mohou zahrnovat stejné účastníky; počet prací tedy neznamená počet nezávislých potvrzení. Výsledky nepřevádíme na osobní roky života." : "Association is not proof of causation. Reviews can include overlapping participants, so paper counts are not counts of independent confirmations. Findings are not converted into personal years of life."}</p>
+      <div className="study-grid">
+        {filtered.map(s => <Reveal key={s.id}><article className="study-card">
+          <div className="study-meta">{s.year} · {studyKinds[s.kind][cs ? 0 : 1]}</div>
+          <h3>{s[lang].title}</h3><p>{s[lang].finding}</p>
+          <p className="study-limitation"><strong>{cs ? "Omezení: " : "Limitation: "}</strong>{s[lang].limitation}</p>
+          <a href={s.url} target="_blank" rel="noopener noreferrer">{cs ? "Původní studie" : "Original paper"} <span aria-hidden="true">↗</span></a>
+        </article></Reveal>)}
+      </div>
+    </div>
+  </section>;
 }
 
 /* ═══════════════════════════ MAIN APP ═══════════════════════════ */
@@ -655,7 +693,7 @@ export default function App() {
         <div className="mx">
           <SectionHead eyebrow={U.pillars.eyebrow} title={U.pillars.title} sub={U.pillars.sub} />
           <div className="papers">
-            {PILLARS.map(function (p, i) { return <PillarCard key={p.id} p={p} index={i} onOpen={setModal} />; })}
+            {PILLARS.map(function (p, i) { return <Reveal key={p.id} delay={(i % 2) * 0.06}><PillarCard p={p} index={i} onOpen={setModal} /></Reveal>; })}
             <aside className="reader"><h3>{cs ? "Jak číst výsledky" : "Reading the results"}</h3><p>{cs ? "Pozorovací studie sledují, co spolu souvisí. Lidé, kteří častěji sportují, se ale mohou lišit i stravou. Klinické studie porovnávají zásahy za předem určených podmínek. Vždy záleží na tom, koho studie sledovala a co měřila." : "Observational studies track associations. People who exercise more may also eat differently. Trials compare interventions under defined conditions. Always check who took part and what was measured."}</p></aside>
           </div>
         </div>
@@ -857,21 +895,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* EVIDENCE */}
-      <section id="evidence" className="section">
-        <div className="mx">
-          <SectionHead eyebrow={U.evid.eyebrow} title={U.evid.title} sub={U.evid.sub} />
-          <div style={{ display: "grid", gap: 2 }}>
-            {EVIDENCE.map(function (s, i) { return (<a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="evidence-row" style={{ textDecoration: "none", padding: "16px 22px", display: "grid", gridTemplateColumns: "50px 1fr 200px", gap: 14, alignItems: "center", background: T.white, border: "1px solid " + T.glassBorder, borderRadius: i === 0 ? "12px 12px 0 0" : i === EVIDENCE.length - 1 ? "0 0 12px 12px" : "0", transition: "background 0.2s ease" }}
-              onMouseEnter={function (e) { e.currentTarget.style.background = T.faint; }}
-              onMouseLeave={function (e) { e.currentTarget.style.background = T.white; }}>
-              <div style={{ fontFamily: T.mono, fontSize: 16, fontWeight: 700, color: T.accent }}>{s.year}</div>
-              <div><div style={{ fontSize: 13, fontWeight: 600, color: T.deep, lineHeight: 1.4 }}>{(cs && CS.evidence[s.year] ? CS.evidence[s.year].title : s.title)}</div><div style={{ fontSize: 11, color: T.dim, marginTop: 2 }}>{s.a} &middot; {s.j}</div></div>
-              <div style={{ textAlign: "right" }}><div style={{ fontSize: 11.5, color: T.aurora, fontFamily: T.mono, fontWeight: 600 }}>{(cs && CS.evidence[s.year] ? CS.evidence[s.year].f : s.f)}</div><div style={{ fontSize: 10.5, color: T.accent, fontWeight: 600, marginTop: 3 }}>{U.evid.read}</div></div>
-            </a>); })}
-          </div>
-        </div>
-      </section>
+      <StudiesSection />
 
       <GlossarySection />
 
